@@ -1,0 +1,13 @@
+# Blender auto-backups and scratch builds
+*.blend1
+*_partial.blend
+__pycache__/
+
+# Third-party reference photos (not ours to republish) and images that embed them
+refs/*.jpg
+refs/*.jpeg
+refs/*.png
+renders/*_compare.png
+renders/*overlay*.png
+renders/side_vs_photo_A.png
+renders/side_vs_photo_B.png
