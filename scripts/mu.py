@@ -7,6 +7,7 @@ from mathutils import Vector
 from ablib import (MB, UVQuads, coll, empty, set_parent, boolean_diff, assign_materials, smooth_by_angle,
                    side_text, front_text, rrect, plane_x, plane_y)
 import stocklib as sl
+import bogielib as bl
 import bogies
 import coach
 
@@ -27,31 +28,31 @@ SPECS = {
                   sources=["https://en.wikipedia.org/wiki/Mumbai_Suburban_Railway", "https://www.irfca.org/faq/faq-stock.html"],
                   notes="Livery: white with purple bands and a yellow cab front, after the current Mumbai suburban scheme. "
                         "Three open doorways per side with centre poles, transverse benches, stanchions and hanging grab handles. "
-                        "The bogies reuse the coach bogie from this repository rather than a dedicated EMU motor bogie.")),
+                        "ICF-type all-welded motor bogies (2,896 mm wheelbase).")),
     "MEMU": dict(
         name="MEMU_DMC", L=21.337, LB=22.297, W=3.245, ZB=1.02, ZF=1.25, ZC=3.25, ROOF=3.86, bogie_c=14.9,
         front=[(1.02, 0.05), (1.35, 0.0), (2.1, 0.0), (3.05, 0.3), (3.25, 0.4), (3.62, 0.62), (3.86, 1.05)],
         doors=[5.3, -6.4], door_w=1.3, open_doors=False, engine=None, panto=6.6,
-        body="AB_Cream", bands=[(1.25, 1.75, "AB_PaintNavy"), (1.95, 2.9, "AB_PaintBlue")], front_m="AB_PaintYellow", roof="AB_PaintGrey",
-        text="AB_Cream", label="MEMU", dest="MEMU",
+        body="AB_MemuGrey", bands=[(1.02, 1.72, "AB_PaintBlue"), (3.08, 3.22, "AB_PaintBlue")], front_m="AB_PaintBlue", surround="AB_MuOrange", buffers=True, roof="AB_PaintGrey",
+        text="AB_PaintWhite", label="MEMU", dest="MEMU",
         docs=dict(title="Three-phase MEMU driving motor coach (25 kV AC)",
                   official=["Length over body 21,337 mm", "Length over buffers 22,297 mm", "Width over body 3,245 mm", "Broad gauge 1,676 mm"],
                   estimated=["Height 3,860 mm, floor 1,250 mm", "Bogie centres 14,900 mm", "Door, window and equipment layout, cab shape (from photographs)"],
                   sources=MEMU_SRC,
-                  notes="Livery: cream with a blue window band, a dark blue lower band and a yellow cab front; MEMU schemes vary by builder "
-                        "and zone. Two sliding doors per side, transverse seating. The bogies reuse the coach bogie from this repository.")),
+                  notes="Livery after photographs of three-phase MEMU rakes: light grey with a blue lower band and cant-rail stripe, an orange surround to the windscreens, side buffers as on RCF-built units; MEMU schemes vary by builder "
+                        "and zone. Two sliding doors per side, transverse seating. ICF-type all-welded motor bogies (2,896 mm wheelbase).")),
     "DEMU": dict(
         name="DEMU_DPC", L=21.337, LB=22.297, W=3.245, ZB=1.02, ZF=1.25, ZC=3.25, ROOF=3.86, bogie_c=14.9,
         front=[(1.02, 0.03), (1.4, 0.0), (2.2, 0.0), (3.1, 0.16), (3.25, 0.22), (3.65, 0.42), (3.86, 0.8)],
         doors=[1.6, -6.4], door_w=1.2, open_doors=False, engine=(3.0, 8.4), panto=None,
-        body="AB_Cream", bands=[(1.25, 1.6, "AB_LocoRed"), (1.95, 2.9, "AB_LocoRed")], front_m="AB_PaintYellow", roof="AB_PaintGrey",
-        text="AB_Cream", label="DEMU", dest="DEMU",
+        body="AB_DemuBlue", bands=[(1.02, 1.32, "AB_LocoRed"), (1.32, 1.44, "AB_Cream"), (3.0, 3.22, "AB_LocoRed")], front_m="AB_PaintYellow", roof="AB_PaintGrey",
+        text="AB_PaintWhite", label="DEMU", dest="DEMU",
         docs=dict(title="DEMU driving power car (diesel-electric multiple unit)",
                   official=["Broad gauge 1,676 mm"],
                   estimated=["Body 21,337 x 3,245 mm, taken from the published MEMU shell dimensions (no DEMU table was found)",
                              "Height 3,860 mm, floor 1,250 mm", "Bogie centres 14,900 mm", "Engine-room length, louvre, fan and door layout (from photographs)"],
                   sources=MEMU_SRC,
-                  notes="Livery: cream with red bands and a yellow cab front; DEMU schemes vary widely. Engine room behind the cab with "
+                  notes="Livery after South Central Railway DEMUs as photographed: dark blue with red bands at the cant rail and the bottom, a cream stripe and a yellow lower cab front; DEMU schemes vary widely. Engine room behind the cab with "
                         "louvred sides, roof radiator fans and exhaust; passenger saloon behind it.")),
 }
 
@@ -94,6 +95,9 @@ class MUCar:
             Pr = lambda u, v, d=0.0: Vector((u, self.fy(v) + d, v))
             ext.frame("AB_Rubber", rrect(1.24, 0.94, 0.1, 5, xc, 2.62), r, Pr, -0.002, 0.014)
             ext.tube("AB_Black", [(xc - 0.3, self.fy(2.24) + 0.03, 2.24), (xc + 0.1, self.fy(2.95) + 0.03, 2.95)], 0.009, seg=6)
+        if sp.get("surround"):
+            Pr = lambda u, v, d=0.0: Vector((u, self.fy(v) + d, v))
+            ext.frame(sp["surround"], rrect(3.0, 1.32, 0.22, 6, 0, 2.62), rrect(2.7, 0.99, 0.12, 6, 0, 2.62), Pr, -0.002, 0.008)
         ydp = self.fy(3.38)
         ext.rbox("AB_Black", (-0.75, 0.75), (ydp - 0.03, ydp + 0.02), (3.26, 3.5), r=0.02)
         front_text(ext, sp["dest"], 0.13, "AB_LED", 0.0, ydp + 0.022, 3.38, facing=1)
@@ -204,7 +208,7 @@ class MUCar:
         if sp["panto"]:
             sl.pantograph(self.name + "_Panto", self.c, self.root, sp["panto"] - 2.2, 1, ztop + 0.1)
         for yb in (sp["bogie_c"] / 2, -sp["bogie_c"] / 2):
-            bogies.coach_bogie(f"{self.name}_Bogie{'F' if yb > 0 else 'R'}", self.c, yb, parent=self.root)
+            bl.icf_bogie(f"{self.name}_Bogie{'F' if yb > 0 else 'R'}", self.c, yb, parent=self.root, motors=True)
         return self.root
 
     def interior(self, spans):
@@ -266,6 +270,8 @@ class MUCar:
         # headstocks, couplers, rail guard, rear gangway
         ext.rbox("AB_PaintBlack", (-1.45, 1.45), (hl - 0.3, hl + 0.02), (0.78, zb + 0.02), r=0.03)
         sl.cbc(ext, hl, 1, sp["LB"] / 2)
+        if sp.get("buffers"):
+            sl.side_buffers(ext, hl, 1, sp["LB"] / 2, z=1.105)
         sl.cowcatcher(ext, hl - 0.15, 1, hw=1.25, z0=0.2, z1=0.74, slats=8)
         sl.hoses(ext, hl, 1, xs=((0.45, "AB_Black"), (-0.45, "AB_Black")), z=0.92)
         ext.rbox("AB_Under", (-1.42, 1.42), (-hl - 0.02, -hl + 0.25), (0.82, zb), r=0.02)
@@ -302,9 +308,13 @@ class MUCar:
 def materials():
     from ablib import _mk
     _mk("AB_EmuPurple", "#5B2A86", rough=0.48, coat=0.1, tex="paint", nrm="paint_n")
+    _mk("AB_MemuGrey", "#C6C9CB", rough=0.48, coat=0.1, tex="paint", nrm="paint_n")
+    _mk("AB_MuOrange", "#E0641A", rough=0.48, coat=0.1, tex="paint", nrm="paint_n")
+    _mk("AB_DemuBlue", "#24347C", rough=0.48, coat=0.1, tex="paint", nrm="paint_n")
     _mk("AB_Seat", "#3F6A8C", rough=0.6, tex="leather")
 
 
 def build(key, parent_coll):
+    bl.extra_materials()
     materials()
     return MUCar(SPECS[key], parent_coll).build()

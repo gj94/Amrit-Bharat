@@ -14,6 +14,7 @@ import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 import ablib  # noqa: E402
 import stocklib  # noqa: E402
+import bogielib  # noqa: E402
 
 # name -> (module, key, kind)
 REG = {
@@ -92,6 +93,7 @@ def build_one(name, do_render, fast):
     bpy.context.scene.unit_settings.system = 'METRIC'
     ablib.make_materials()
     stocklib.extra_materials()
+    bogielib.extra_materials()
     mod = __import__(mod_name)
     root = mod.build(key, ablib.coll("Stock"))
     bpy.context.view_layer.update()
@@ -133,6 +135,8 @@ def build_one(name, do_render, fast):
             bpy.context.scene.cycles.samples = 64
         hl = L / 2
         d = L / 1.45 + 2.5
+        tops = [max((o.matrix_world @ Vector(c)).z for c in o.bound_box) for o in objs if o.type == 'MESH' and 'Shell' in o.name]
+        shell_top = max(tops) if tops else max(zs)
         shots = {
             "front": dict(loc=(x + 6.5, hl + 8.5, 2.7), target=(x, hl - 3.5, 2.3), lens=35),
             "side": dict(loc=(x + d, 0.3, 2.3), target=(x, 0.0, 2.2), lens=24),
@@ -159,8 +163,13 @@ def build_one(name, do_render, fast):
             if ONLY and sn not in ONLY:
                 continue
             lx, ly, lz = kw["loc"]
-            ty = kw["target"][1]
-            render.EXTRA_SPOTS = [(lx, ly + (0.9 if ty > ly else -0.9), lz + 0.45)] if kw.get("inside") else []
+            dy = 1 if kw["target"][1] > ly else -1
+            if sn == "cab":
+                render.STOCK_SPOTS = [((lx, ly + dy * 0.45, min(lz + 0.42, shell_top - 0.12)), 40, (0.4, 0.4))]
+            else:
+                zc = min(lz + 0.8, shell_top - 0.2)
+                ys_ = [ly + dy * (k * 2.3 - 0.6) for k in range(10)]
+                render.STOCK_SPOTS = [((x, yy, zc), 36, (0.2, 1.2)) for yy in ys_ if abs(yy) < hl - 0.4]
             render.shot(co, sn, **kw)
 
 

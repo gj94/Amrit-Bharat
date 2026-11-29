@@ -22,7 +22,7 @@ SPECS = {"DOUBLEDECKER": dict(docs=dict(
     estimated=["Deck floor heights (lower 560 mm, upper 2,460 mm, end platforms 1,320 mm)", "Length of the lowered well between the bogies",
                "Window, door, stair and seat layout; roof and underframe equipment (from photographs)"],
     sources=["https://en.wikipedia.org/wiki/LHB_coach", "https://www.irfca.org/faq/faq-stock.html"],
-    notes="Livery: yellow with a red lower band and orange lining, after the Uday Express scheme. Two decks of 3+2 seats between "
+    notes="Livery after photographs of the Double Decker Express: yellow with a red band between the window rows that opens through a chevron into red end sections. Two decks of 3+2 seats between "
           "the bogies with stairs at each end, single-level end sections with the doors. IRFCA notes the overall height is only "
           "about 4.5 inches more than a normal coach."), cam=(0.2, 5.2, -9, 3.95))}
 
@@ -70,27 +70,41 @@ class DoubleDecker:
                 win(s, e * 8.3, 1.1, 2.2, 2.9)                # end saloon
                 ya, yb = sorted((e * 10.5, e * 11.3))         # door
                 self.cut.prism("AB_Black", rrect(yb - ya, 1.9, 0.05, 4, (ya + yb) / 2, ZF_END + 0.97), P, s * (HW - T - 0.1), s * (HW + 0.1))
-                ext.rbox("AB_UdayRed", sorted((s * (HW - 0.04), s * (HW - 0.008))), (ya + 0.01, yb - 0.01), (ZF_END + 0.02, ZF_END + 1.9), r=0.01, seg=1)
+                ext.rbox("AB_TejasYellow", sorted((s * (HW - 0.04), s * (HW - 0.008))), (ya + 0.01, yb - 0.01), (ZF_END + 0.02, ZF_END + 1.9), r=0.01, seg=1)
                 self.glass.face("AB_GlassTint", [(s * (HW - 0.006), ya + 0.15, 2.4), (s * (HW - 0.006), yb - 0.15, 2.4), (s * (HW - 0.006), yb - 0.15, 3.0), (s * (HW - 0.006), ya + 0.15, 3.0)])
                 for yy in (ya - 0.07, yb + 0.07):
                     ext.tube("AB_Steel", [(s * HW, yy, 1.45), (s * (HW + 0.06), yy, 1.5), (s * (HW + 0.06), yy, 2.9), (s * HW, yy, 2.95)], 0.015, seg=8)
                 for z in (0.98, 0.66):
                     ext.rbox("AB_SteelDark", sorted((s * 1.3, s * (HW + 0.05))), (ya, yb), (z - 0.035, z), r=0.006, seg=1)
                     ext.box("AB_Yellow", sorted((s * (HW + 0.015), s * (HW + 0.052))), (ya, yb), (z - 0.036, z + 0.003))
-            # livery: red lower band and orange lining as decals on the flat side
+            # livery (Double Decker Express photographs): yellow, a red band between the two window rows
+            # that opens out through a chevron into fully red end sections
             Pd = plane_x(s * (HW + 0.002))
-            for z0, z1, m in ((ZW + 0.02, 1.1, "AB_UdayRed"), (1.95, 2.0, "AB_TejasOrange"), (1.45, 1.95, "AB_UdayRed")):
-                pieces = [(-WELL + 0.02, WELL - 0.02)] if z1 <= 1.12 else [(-HL + 0.1, -11.32), (-10.48, 10.48), (11.32, HL - 0.1)]
-                for a, b in pieces:
-                    ya = a
-                    for w0, w1, q0, q1 in sorted(spans[s]):
-                        if a < w0 and w1 < b and q0 < z1 and q1 > z0:
-                            if w0 - ya > 0.02:
-                                self.dec.decal(m, [(ya, z0), (w0 - 0.05, z0), (w0 - 0.05, z1), (ya, z1)][::s], Pd, 0.0)
-                            ya = w1 + 0.05
-                    self.dec.decal(m, [(ya, z0), (b, z0), (b, z1), (ya, z1)][::s], Pd, 0.0)
-            side_text(ext, "DOUBLE DECKER", 0.2, "AB_UdayRed", s * (HW + 0.003), s * 1.5, 2.45, s)
-            side_text(ext, "भारतीय रेल", 0.2, "AB_UdayRed", s * (HW + 0.003), -s * 3.2, 2.45, s, deva=True)
+
+            def red(pts):
+                area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))
+                if (area > 0) != (s > 0):
+                    pts = pts[::-1]
+                self.dec.decal("AB_UdayRed", pts, Pd, 0.0)
+            ya = WELL + 0.25
+            red([(-ya, 2.06), (ya, 2.06), (ya, 2.86), (-ya, 2.86)])
+            for e in (1, -1):
+                yk = e * (WELL + 1.3)
+                red([(e * ya, 2.06), (yk, ZB + 0.02), (yk, ZC - 0.03), (e * ya, 2.86)])
+                for a, b, z0, z1 in ((7.2, 7.72, ZB + 0.02, ZC - 0.03), (7.72, 8.88, ZB + 0.02, 2.15), (7.72, 8.88, 2.95, ZC - 0.03),
+                                     (8.88, 10.47, ZB + 0.02, ZC - 0.03), (10.47, 11.33, ZB + 0.02, ZF_END), (10.47, 11.33, ZF_END + 1.93, ZC - 0.03),
+                                     (11.33, HL - 0.03, ZB + 0.02, ZC - 0.03)):
+                    red([(e * a, z0), (e * b, z0), (e * b, z1), (e * a, z1)])
+                side_text(ext, "DOUBLE DECKER", 0.12, "AB_TejasYellow", s * (HW + 0.004), e * 9.68, 1.8, s)
+                ext.rbox("AB_White", sorted((s * HW, s * (HW + 0.012))), (e * 9.68 - 0.17, e * 9.68 + 0.17), (3.2, 3.38), r=0.01)
+                side_text(ext, "C2", 0.11, "AB_LocoRed", s * (HW + 0.013), e * 9.68, 3.29, s)
+            for k, (txt, deva) in enumerate((("डबल डेकर एक्सप्रेस", True), ("DOUBLE DECKER EXPRESS", False), ("AC CHAIR CAR", False))):
+                yb_ = (k - 1) * 1.9 * s
+                ext.rbox("AB_Alu", sorted((s * HW, s * (HW + 0.012))), (yb_ - 0.85, yb_ + 0.85), (2.55, 2.72), r=0.01)
+                ext.box("AB_BoardCream", sorted((s * (HW + 0.012), s * (HW + 0.014))), (yb_ - 0.82, yb_ + 0.82), (2.565, 2.705))
+                side_text(ext, txt, 0.085, "AB_LocoRed" if k != 1 else "AB_PaintNavy", s * (HW + 0.015), yb_, 2.635, s, deva=deva)
+            side_text(ext, "भारतीय रेल", 0.14, "AB_TejasYellow", s * (HW + 0.004), -s * 3.6, 2.3, s, deva=True)
+            side_text(ext, "INDIAN RAILWAYS", 0.11, "AB_TejasYellow", s * (HW + 0.004), s * 3.6, 2.3, s)
             sl.weather_side(self.weather, s, HW, -HL + 0.1, HL - 0.1, ZB, ZC - 0.03, seed=5, n=12, band=0.4)
         for e in (1, -1):
             self.cut.box("AB_Black", (-0.45, 0.45), sorted((e * (HL - 0.15), e * (HL + 0.15))), (ZF_END + 0.02, ZF_END + 2.0))
@@ -107,8 +121,8 @@ class DoubleDecker:
                 return "AB_Under"
             if c.z > ZC + 0.03 and n.z > 0.3:
                 return "AB_PaintGrey"
-            if abs(n.y) > 0.5:
-                return "AB_UdayRed" if c.z < 1.95 else "AB_TejasYellow"
+            if abs(n.y) > 0.5 and abs(c.y) > HL - 0.6:
+                return "AB_UdayRed"
             return "AB_TejasYellow"
         assign_materials(shell, mat)
         smooth_by_angle(shell, 32)
@@ -169,9 +183,10 @@ class DoubleDecker:
 
 
 def build(key, parent_coll):
-    _mk("AB_TejasYellow", "#EDB21C", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_TejasYellow", "#F2C218", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
     _mk("AB_TejasOrange", "#E0641A", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
-    _mk("AB_UdayRed", "#C22F25", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_UdayRed", "#C8281E", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_BoardCream", "#E9E2C4", rough=0.5)
     _mk("AB_Seat", "#7A2430", rough=0.6, tex="leather")
     _mk("AB_Carpet", "#3B4654", rough=0.9, tex="leather")
     return DoubleDecker(parent_coll).build()

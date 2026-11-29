@@ -19,35 +19,47 @@ EST = ["Window size and spacing", "Door, toilet and equipment positions", "Inter
        "Exact livery band heights and colours (from photographs)"]
 
 V = {
-    "TEJAS_CC": dict(lay="CC", label="AC CHAIR CAR", code="C1", train="TEJAS EXPRESS", body="AB_TejasYellow", roof="AB_PaintGrey",
-                     bands=[(1.5, 1.6, "AB_TejasOrange"), (2.03, 3.05, "AB_WinBand")], door="AB_TejasOrange", text="AB_TejasOrange", seat="#B5301E",
-                     title="Tejas Express LHB AC chair car", notes="Livery: golden yellow with a dark window band and orange lining, after the "
-                     "first Tejas rakes. 3+2 seating, 78 seats, sealed windows, roof-mounted AC units."),
-    "HUMSAFAR_3A": dict(lay="3A", label="AC 3 TIER", code="B1", train="HUMSAFAR EXPRESS", body="AB_HumTeal", roof="AB_PaintGrey",
-                        bands=[(1.5, 1.58, "AB_PaintWhite"), (2.03, 3.05, "AB_PaintBlue")], door="AB_PaintBlue", text="AB_PaintWhite", seat="#27508C",
-                        title="Humsafar Express LHB AC 3-tier coach", notes="Livery: teal with a blue window band, after the Humsafar vinyl scheme "
-                        "(the real wrap also carries a dot pattern, which is not modelled). Ten bays, 80 berths."),
-    "GARIBRATH_3A": dict(lay="3A", label="AC 3 TIER", code="G1", train="GARIB RATH", body="AB_PaintGreen", roof="AB_PaintGrey",
-                         bands=[(1.62, 2.0, "AB_PaintYellow")], door="AB_PaintGreen", text="AB_PaintYellow", seat="#2A6E46",
-                         title="Garib Rath LHB AC 3-tier coach", notes="Livery: green with a yellow band below the windows, the Garib Rath "
-                         "scheme carried over to the LHB rakes. Ten bays, 80 berths."),
-    "ANTYODAYA_GS": dict(lay="GS", label="SECOND CLASS", code="GS", train="ANTYODAYA EXPRESS", body="AB_LocoRed", roof="AB_PaintGrey",
-                         bands=[(2.03, 3.05, "AB_PaintYellow")], door="AB_LocoRed", text="AB_PaintYellow", seat="#B5301E",
-                         title="Antyodaya Express LHB unreserved (general) coach", notes="Livery: red with yellow along the window line. Non-AC: "
-                         "barred windows, ceiling fans and roof ventilators; cushioned seats and luggage racks."),
-    "VISTADOME": dict(lay="VISTA", label="VISTADOME", code="EV1", train="VISTADOME", body="AB_PaintGrey", roof="AB_PaintGrey",
-                      bands=[(1.5, 1.95, "AB_PaintBlue"), (1.95, 2.0, "AB_PaintWhite")], door="AB_PaintBlue", text="AB_PaintBlue", seat="#2F4F7A",
-                      title="LHB Vistadome coach", notes="Wide tall windows, glass roof panels and a glazed observation end; 44 rotating seats "
-                      "in a 2+2 layout. Livery: grey with a blue lower band (schemes vary by railway zone)."),
-    "PANTRY": dict(lay="PANTRY", label="PANTRY CAR", code="PC", train="HOT BUFFET CAR", body="AB_LocoRed", roof="AB_PaintGrey",
-                   bands=[(2.03, 3.05, "AB_PaintGrey")], door="AB_LocoRed", text="AB_PaintWhite", seat="#2A2E35",
-                   title="LHB AC hot buffet (pantry) car", notes="Livery: red with a grey window band (Rajdhani-type LHB scheme). Kitchen with "
-                   "counters, ovens, sinks and stores along a side corridor; few windows on the kitchen side."),
-    "EOG": dict(lay="EOG", label="GENERATOR CAR", code="EOG", train="POWER CAR", body="AB_LocoRed", roof="AB_PaintGrey",
-                bands=[(2.03, 3.05, "AB_PaintGrey")], door="AB_LocoRed", text="AB_PaintWhite", seat="#2A2E35",
+    "TEJAS_CC": dict(lay="CC", label="AC CHAIR CAR", label_hi="वातानुकूलित कुर्सी यान", code="C1", train="TEJAS EXPRESS", train_hi="तेजस एक्सप्रेस",
+                     body="AB_TejasWrap", roof="AB_PaintGrey", bands=[], door="AB_TejasWrap", text="AB_PaintMaroon", seat="#C9772A",
+                     frame="AB_Black", logo=("TEJAS", "AB_TejasGold"),
+                     title="Tejas Express LHB AC chair car", notes="Livery after the Tejas vinyl wrap as photographed: yellow-orange all over "
+                     "with fine wavy orange lines (a tiling texture; the sunburst and paisley motifs of the real wrap are not reproduced), "
+                     "black window frames, grey roof. 3+2 seating, 78 seats, sealed windows, roof-mounted AC units."),
+    "HUMSAFAR_3A": dict(lay="3A", label="AC 3 TIER", label_hi="वातानुकूलित 3 टियर", code="B1", train="HUMSAFAR EXPRESS", train_hi="हमसफर एक्सप्रेस",
+                        body="AB_HumWrap", roof="AB_PaintGrey", bands=[(1.12, 1.36, "AB_TejasYellow"), (1.36, 1.46, "AB_TejasOrange")],
+                        door="AB_HumWrap", text="AB_PaintNavy", seat="#27508C", frame="AB_Alu", logo=("हमसफर", "AB_PaintNavy"),
+                        title="Humsafar Express LHB AC 3-tier coach", notes="Livery after the Humsafar vinyl wrap as photographed: turquoise with a "
+                        "lighter damask pattern (a tiling texture standing in for the real motif), a yellow and orange band along the bottom "
+                        "edge (straight here, wavy on the real coach), bright metal window frames. Ten bays, 80 berths."),
+    "GARIBRATH_3A": dict(lay="3A", label="A.C. 3 TIER", label_hi="वातानुकूलित 3 टियर", code="G1", train="GARIB RATH", train_hi="गरीब रथ",
+                         body="AB_PaintGreen", roof="AB_PaintGrey", bands=[(2.03, 3.05, "AB_PaintYellow")], door="AB_PaintGreen",
+                         text="AB_PaintYellow", seat="#2A6E46", frame="AB_Rubber", big_label=True,
+                         title="Garib Rath AC 3-tier coach on the LHB shell", notes="Livery as photographed on Garib Rath stock: green with a yellow "
+                         "band at window level and large yellow class lettering above it. The photographs are of ICF-built coaches; the "
+                         "scheme is applied here to the LHB shell. Ten bays, 80 berths."),
+    "ANTYODAYA_GS": dict(lay="GS", label="SECOND CLASS", label_hi="द्वितीय श्रेणी", code="GS", train="ANTYODAYA EXPRESS", train_hi="अंत्योदय एक्सप्रेस",
+                         body="AB_PaintMaroon", roof="AB_PaintGrey", bands=[(1.62, 1.92, "AB_PaintYellow")], door="AB_PaintMaroon",
+                         text="AB_PaintYellow", seat="#B5301E", frame="AB_Rubber",
+                         title="Antyodaya Express LHB unreserved (general) coach", notes="Livery: maroon-red with a yellow band, after the launch "
+                         "scheme (the height of the band is estimated from a partial photograph). Non-AC: barred windows, ceiling fans and "
+                         "roof ventilators; cushioned seats and luggage racks."),
+    "VISTADOME": dict(lay="VISTA", label="VISTADOME", label_hi="विस्टाडोम", code="EV1", train="VISTADOME", train_hi="विस्टाडोम",
+                      body="AB_VistaBlue", roof="AB_PaintGrey", bands=[(1.12, 1.4, "AB_TejasYellow")], door="AB_VistaBlue", text="AB_PaintWhite",
+                      seat="#2F4F7A", frame="AB_Black",
+                      title="LHB Vistadome coach", notes="Wide tall windows, glass roof panels and a glazed observation end; 44 seats in a 2+2 "
+                      "layout. Livery: blue with a yellow lower band, after the South Western Railway coaches photographed."),
+    "PANTRY": dict(lay="PANTRY", label="AC HOT BUFFET CAR", label_hi="वातानुकूलित रसोई यान", code="PC", train="RAJDHANI EXPRESS", train_hi="राजधानी एक्सप्रेस",
+                   body="AB_RajRed", roof="AB_PaintGrey", bands=[(1.12, 1.95, "AB_PaintGrey")], door="AB_RajRed", text="AB_PaintBlack",
+                   seat="#2A2E35", frame="AB_Alu", big_label=True,
+                   title="LHB AC hot buffet (pantry) car", notes="Rajdhani-type LHB livery as photographed: red above a grey lower band, grey "
+                   "roof, AC HOT BUFFET CAR lettered high on the side, very few windows on the kitchen side. Kitchen with counters, "
+                   "ovens, sinks and stores along a side corridor."),
+    "EOG": dict(lay="EOG", label="GENERATOR CAR", label_hi="जनरेटर यान", code="EOG", train="RAJDHANI EXPRESS", train_hi="राजधानी एक्सप्रेस",
+                body="AB_RajRed", roof="AB_PaintGrey", bands=[(1.12, 1.95, "AB_PaintGrey")], door="AB_RajRed", text="AB_PaintBlack",
+                seat="#2A2E35", frame="AB_Alu",
                 title="LHB end-on-generation power car with luggage and guard compartments",
-                notes="Livery: red with a grey window band. Two diesel generator sets behind louvred side panels with roof radiator fans and "
-                "exhausts, a luggage room with sliding doors and a guard's compartment."),
+                notes="Rajdhani-type LHB livery: red above a grey lower band. Two diesel generator sets behind large louvred side panels "
+                "with roof radiator fans and exhausts, a luggage room with sliding doors and a guard's compartment."),
 }
 CAMS = {"CC": (0.25, 8.3, -9), "VISTA": (0.0, 8.3, -9), "PANTRY": (-0.2, 8.9, -9), "EOG": (1.22, 8.2, -2), "3A": (0.68, 8.3, -9), "GS": (0.68, 8.3, -9)}
 for k, v in V.items():
@@ -61,6 +73,12 @@ def materials(lv):
     _mk("AB_TejasOrange", "#D8541A", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
     _mk("AB_WinBand", "#2E3033", rough=0.42, coat=0.15, tex="paint", nrm="paint_n")
     _mk("AB_HumTeal", "#2AA39C", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_TejasWrap", "#F0A21C", rough=0.42, coat=0.2, tex="tejas", nrm="paint_n", nstr=0.5)
+    _mk("AB_TejasGold", "#B8791A", metal=0.6, rough=0.4)
+    _mk("AB_HumWrap", "#48BDB6", rough=0.42, coat=0.2, tex="damask", nrm="paint_n", nstr=0.5)
+    _mk("AB_VistaBlue", "#2C6FB5", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_RajRed", "#B3261E", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_BoardCream", "#E9E2C4", rough=0.5)
     _mk("AB_Berth", lv["seat"], rough=0.6, tex="leather")
     _mk("AB_Seat", lv["seat"], rough=0.6, tex="leather")
     _mk("AB_BerthSeam", "#15171A", rough=0.7)
@@ -81,9 +99,10 @@ class Variant(coach.Coach):
         self.roof_vents = lv["lay"] == "GS"
         self.gutter_m = lv["roof"]
         self.door_m = lv["door"]
-        self.stripe_m = lv["bands"][0][2]
+        self.stripe_m = lv["bands"][0][2] if lv["bands"] else lv["body"]
         # patch the generator's shell profile and livery for this build
-        levels = sorted({z for a, b, _ in lv["bands"] for z in (a, b)})
+        # (band edges at or below the floor line are coloured by height; they must not add ring points there)
+        levels = sorted({z for a, b, _ in lv["bands"] for z in (a, b) if ZF + 0.02 < z < ZCANT - 0.02})
 
         def outer_ring():
             right = [(0, ZB), (W - 0.22, ZB), (W - 0.1, ZB + 0.03), (W - 0.03, ZB + 0.1), (W, ZF)] + [(W, z) for z in levels] + [(W, ZCANT)]
@@ -113,7 +132,7 @@ class Variant(coach.Coach):
             return lv["body"]
         coach.outer_ring = outer_ring
         coach.shell_material = shell_material
-        coach.STRIPE = lv["bands"][0][:2]
+        coach.STRIPE = lv["bands"][0][:2] if lv["bands"] else (1.5, 2.03)
 
     # ------------------------------------------------------------ windows
     def window(self, s, yc, w, z0=WIN_Z[0], z1=WIN_Z[1], kind="barred"):
@@ -124,7 +143,7 @@ class Variant(coach.Coach):
         hole = rrect(w, h, 0.1, 6, yc, zc)
         self.cut.prism("AB_Black", hole, P, s * (W - T - 0.1), s * (W + 0.1))
         self.win_spans[s].append((yc - w / 2, yc + w / 2))
-        self.ext.frame("AB_Rubber", rrect(w + 0.08, h + 0.08, 0.14, 6, yc, zc), hole, P, s * W, s * (W + 0.008))
+        self.ext.frame(self.lv.get("frame", "AB_Rubber"), rrect(w + 0.09, h + 0.09, 0.145, 6, yc, zc), hole, P, s * W, s * (W + 0.009))
         self.inn.frame("AB_WallGrey", rrect(w + 0.1, h + 0.1, 0.14, 6, yc, zc), rrect(w - 0.03, h - 0.03, 0.09, 6, yc, zc), P, s * (WI - 0.014), s * WI)
         self.glass.face("AB_GlassTint", [(s * (W - 0.012), y, z) for y, z in hole])
         self.glass.face("AB_Glass", [(s * (WI + 0.006), y, z) for y, z in hole])
@@ -389,30 +408,54 @@ class Variant(coach.Coach):
     def decals_and_text(self):
         lv = self.lv
         tm = lv["text"]
+        ext = self.ext
         for s in (1, -1):
+            P = plane_x(s * (W + 0.0015))
+            spans = self.win_spans[s] + [(dy - dw / 2, dy + dw / 2) for ds, dy, dw, _, _ in self.doors if ds == s]
+            # coach number plates near the doors
             for e in (1, -1):
                 yb = e * 9.15
-                self.ext.rbox("AB_Black", sorted((s * W, s * (W + 0.012))), (yb - 0.2, yb + 0.2), (3.08, 3.24), r=0.01)
-                side_text(self.ext, lv["code"], 0.1, "AB_Yellow", s * (W + 0.013), yb, 3.16, s)
-            zt = 3.17
-            side_text(self.ext, lv["label"], 0.13, tm if lv["bands"][-1][1] < 3.1 else "AB_White", s * (W + 0.002), s * 3.6, zt, s)
-            yb = -s * 2.0
-            self.ext.rbox("AB_Black", sorted((s * W, s * (W + 0.015))), (yb - 0.8, yb + 0.8), (3.09, 3.25), r=0.012)
-            side_text(self.ext, lv["train"], 0.075, "AB_White", s * (W + 0.018), yb, 3.17, s)
+                ext.rbox("AB_White", sorted((s * W, s * (W + 0.012))), (yb - 0.17, yb + 0.17), (3.08, 3.26), r=0.01)
+                side_text(ext, lv["code"], 0.11, "AB_LocoRed", s * (W + 0.013), yb, 3.17, s)
+                # yellow strip up the body end (CBC-fitted stock)
+                pts = [(e * (HALF - 0.16), ZF + 0.05), (e * (HALF - 0.04), ZF + 0.05), (e * (HALF - 0.04), ZCANT - 0.05), (e * (HALF - 0.16), ZCANT - 0.05)]
+                self.dec.decal("AB_PaintYellow", pts if s * e > 0 else pts[::-1], P, 0.0)
+            # three destination boards above the windows: Hindi name, English name, route
+            for k, (txt, deva) in enumerate(((lv["train_hi"], True), (lv["train"], False), (lv["label"], False))):
+                yb = (k - 1) * 1.75 * s
+                ext.rbox("AB_Alu", sorted((s * W, s * (W + 0.012))), (yb - 0.8, yb + 0.8), (3.1, 3.27), r=0.01)
+                ext.box("AB_BoardCream", sorted((s * (W + 0.012), s * (W + 0.014))), (yb - 0.77, yb + 0.77), (3.115, 3.255))
+                side_text(ext, txt, 0.085, "AB_LocoRed" if k != 1 else "AB_PaintNavy", s * (W + 0.015), yb, 3.185, s, deva=deva)
+            if lv.get("big_label"):
+                side_text(ext, lv["label_hi"], 0.2, tm, s * (W + 0.002), s * 6.4, 3.19, s, deva=True)
+                side_text(ext, lv["label"], 0.17, tm, s * (W + 0.002), -s * 6.2, 3.19, s)
             zb = 1.78 if lv["lay"] != "VISTA" else 1.72
-            side_text(self.ext, "भारतीय रेल", 0.2, tm, s * (W + 0.002), -s * 4.2, zb, s, deva=True)
-            side_text(self.ext, "INDIAN RAILWAYS", 0.14, tm, s * (W + 0.002), s * 4.4, zb, s)
+            if lv.get("logo"):
+                side_text(ext, lv["logo"][0], 0.3, lv["logo"][1], s * (W + 0.003), 0.0, zb, s, deva=not lv["logo"][0].isascii())
+            side_text(ext, "भारतीय रेल", 0.15, tm, s * (W + 0.002), -s * 5.2, zb, s, deva=True)
+            side_text(ext, "INDIAN RAILWAYS", 0.11, tm, s * (W + 0.002), s * 5.4, zb, s)
             for e in (1, -1):
                 c = Vector((s * (W + 0.003), e * 8.95, zb))
-                self.ext.cyl("AB_White", c, c + Vector((s * 0.003, 0, 0)), 0.11, seg=24)
-                self.ext.cyl("AB_FlagNavy", c + Vector((s * 0.003, 0, 0)), c + Vector((s * 0.005, 0, 0)), 0.085, seg=24)
+                ext.cyl("AB_White", c, c + Vector((s * 0.003, 0, 0)), 0.11, seg=24)
+                ext.cyl("AB_FlagNavy", c + Vector((s * 0.003, 0, 0)), c + Vector((s * 0.005, 0, 0)), 0.085, seg=24)
+                ext.cyl("AB_Yellow", c + Vector((s * 0.005, 0, 0)), c + Vector((s * 0.006, 0, 0)), 0.04, seg=16)
             for k in range(-5, 6):
                 yj = k * PITCH
-                spans = self.win_spans[s] + [(dy - dw / 2, dy + dw / 2) for ds, dy, dw, _, _ in self.doors if ds == s]
                 if not any(a - 0.05 < yj < b + 0.05 for a, b in spans):
-                    self.ext.box("AB_Black", sorted((s * (W - 0.001), s * (W + 0.0012))), (yj - 0.003, yj + 0.003), (ZF + 0.02, ZCANT - 0.02))
+                    ext.box("AB_Black", sorted((s * (W - 0.001), s * (W + 0.0012))), (yj - 0.003, yj + 0.003), (ZF + 0.02, ZCANT - 0.02))
+            # stencils low on the body
+            side_text(ext, "SIDE FILLING", 0.035, "AB_White", s * (W + 0.002), s * 8.2, ZF + 0.12, s)
+            side_text(ext, "BRAKE SYSTEM", 0.035, "AB_White", s * (W + 0.002), -s * 2.4, ZF + 0.12, s)
+        # longitudinal roof corrugations, as on the stainless LHB roof
+        for k in range(1, 8):
+            for s in (1, -1):
+                x = s * (W * k / 8.2)
+                z = ZCANT + (ZTOP - ZCANT) * max(0.0, 1 - (abs(x) / W) ** coach.NSE) ** (1 / coach.NSE)
+                self.ext.rbox(lv["roof"], (x - 0.022, x + 0.022), (-HALF + 0.12, HALF - 0.12), (z - 0.012, z + 0.012), r=0.008, seg=1)
 
 
 def build(key, parent_coll):
+    import bogielib
+    bogielib.extra_materials()
     materials(V[key])
     return Variant(key, parent_coll).build()

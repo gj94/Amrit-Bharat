@@ -294,9 +294,23 @@ def setup(fast=False):
 
 
 EXTRA_SPOTS = []          # extra interior light positions (set by build_stock.py per shot)
+STOCK_SPOTS = None        # when set: [(position, watts, (size_x, size_y))] used instead of the defaults
 
 
 def interior_lights(cam_x):
+    if STOCK_SPOTS is not None:
+        made = []
+        for p, watts, size in STOCK_SPOTS:
+            ld = bpy.data.lights.new("il", 'AREA')
+            ld.shape = 'RECTANGLE'
+            ld.size, ld.size_y = size
+            ld.energy = watts
+            ld.color = (1.0, 0.97, 0.92)
+            lo = bpy.data.objects.new("il", ld)
+            lo.location = p
+            bpy.context.scene.collection.objects.link(lo)
+            made.append(lo)
+        return made
     """Area lights standing in for the ceiling LED strips (render only)."""
     key = min((k for k in X if k != "RAKE"), key=lambda k: abs(X[k] - cam_x))
     x = X[key]
