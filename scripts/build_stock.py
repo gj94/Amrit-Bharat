@@ -205,7 +205,10 @@ def build_one(name, do_render, fast):
         if kind == "coach":
             cam = getattr(mod, "SPECS", {}).get(key, {}).get("cam", (0.68, 8.3, -9))
             cz2 = cam[3] if len(cam) > 3 else 2.95
-            shots["interior_rev"] = dict(loc=(x - cam[0] * 0.5, -cam[1] + 1.0, cz2 - 0.1), target=(x + cam[0] * 0.3, 9.0, cz2 - 0.9), lens=16, inside=True)
+            if key == "EOG":
+                shots["interior_rev"] = dict(loc=(x - cam[0] * 0.5, -cam[1] + 1.0, cz2 - 0.1), target=(x + cam[0] * 0.3, 9.0, cz2 - 0.9), lens=16, inside=True)
+            else:      # same aisle, seen from the other end
+                shots["interior_rev"] = dict(loc=(x + cam[0], -cam[1], cz2), target=(x + cam[0] * 0.6, 9.0, cz2 - 0.7), lens=16, inside=True)
         for sn, kw in shots.items():
             if ONLY and sn not in ONLY:
                 continue

@@ -219,3 +219,36 @@ https://web.archive.org/web/20231214144702/https://rdso.indianrailways.gov.in/wo
 - A dimensioned drawing of the 12 ft wide suburban EMU body.
 - The South Eastern Railway "main parameters of diesel locomotives" table would not load
   (connection timed out in two browsers); its WDP-4 figures are quoted from a search summary.
+
+## Interior photo observations
+
+From Wikimedia Commons photographs and image-search thumbnails (thumbnails are small; treat
+those points as indicative).
+
+- **Tejas chair car** (Commons, "Inner view of the TEJAS train", 2017): blue reclining seats with
+  a yellow lumbar inset, an entertainment screen in a grey housing on every seat back with a
+  fold-down tray below, blue window blinds, grey overhead racks, grey carpet, glass doors at the
+  saloon end.
+- **Pantry car** (Commons, "Indian Railways Kitchen coach"): stainless steel wall panels and
+  counters, chequer-plate floor, stacked blue crates, serving hatch, menu board.
+- **Double decker** (Commons, "Inside pic of double decker train"): green patterned seats; from the
+  end section a few chequer-plate steps go up to the upper deck and down to the lower one, with
+  steel handrails and glass panels; strip lights.
+- **Mumbai EMU** (Commons, "Rare empty local train of Mumbai"): blue bench seats on steel frames,
+  dense stainless grab rails with hanging handles, stainless rod luggage racks, ceiling fans,
+  stainless screens beside the doorways, barred windows.
+- **Conventional electric loco cab** (Commons, "LP in ALP's view"; WAP-4 cab thumbnails): desk
+  with brake valve handles, a panel of gauges and meters, master controller, switch rows; seat with
+  armrests; dark green/grey paint.
+- **Alco cab** (thumbnails, WDM-3A/3D cab rides): pale green interior; an upright control stand with
+  a sloping panel of round gauges and throttle / reverser / dynamic-brake handles; brake valves on a
+  pedestal; electrical control panel with meters and breaker rows on the long-hood wall.
+- **WDP-4D cab** (thumbnails): full-width grey desk with three display screens, round gauges, master
+  controller and brake handles; windscreens behind mesh.
+- **LHB power car** (thumbnails): turquoise diesel generator sets; a control board of meters,
+  indicator lamps and switches.
+- **LHB Vistadome** (thumbnails): red (or teal) 2+2 seats with white headrest covers, a row of
+  glass roof panels each side of a central ceiling duct, overhead displays, red carpet.
+
+Locomotive machine-room and engine-room equipment is modelled as recognisable items in a
+plausible order; no layout drawing was found for the WAP-4 or WAP-5 machine rooms.
