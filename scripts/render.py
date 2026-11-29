@@ -28,7 +28,7 @@ SHOTS = {
     "loco_rear": dict(loc=(X["WAP5"] - 5.5, -16, 2.6), target=(X["WAP5"], -7, 2.2), lens=35),
     "loco_roof": dict(loc=(X["WAP5"] + 5, 9, 8.5), target=(X["WAP5"], -1, 3.8), lens=30),
     "bogie": dict(loc=(X["WAP5"] + 3.2, 7.6, 0.75), target=(X["WAP5"], 5.15, 0.65), lens=35),
-    "cab": dict(loc=(X["WAP5"] - 0.15, 7.15, 3.25), target=(X["WAP5"] - 0.1, 9.5, 2.55), lens=16, inside=True),
+    "cab": dict(loc=(X["WAP5"] - 0.12, 7.4, 3.32), target=(X["WAP5"] - 0.1, 9.5, 2.5), lens=14, inside=True),
     "sl_side": dict(loc=(X["SL"] + 9, 3, 2.0), target=(X["SL"], 1.5, 2.2), lens=24),
     "sl_end": dict(loc=(X["SL"] + 5.5, 19, 3.0), target=(X["SL"], 10, 2.0), lens=30),
     "coach_bogie": dict(loc=(X["SL"] + 3.0, 9.6, 0.75), target=(X["SL"], 7.45, 0.6), lens=35),
@@ -42,14 +42,106 @@ SHOTS = {
 }
 
 
-def mat(name, col, rough=0.8, metal=0.0):
+def mat(name, col, rough=0.8, metal=0.0, noise=None, bump=0.0, vary=0.35):
+    """Scene material. noise = texture scale: breaks the colour up and (with bump)
+    adds relief, so ballast, soil and concrete don't read as flat plastic."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*col, 1)
     b.inputs["Roughness"].default_value = rough
     b.inputs["Metallic"].default_value = metal
+    if noise:
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.inputs["Scale"].default_value = noise
+        nz.inputs["Detail"].default_value = 6.0
+        nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = 'RGBA'
+        mix.inputs[6].default_value = (*[c * (1 - vary) for c in col], 1)
+        mix.inputs[7].default_value = (*[min(1.0, c * (1 + vary)) for c in col], 1)
+        nt.links.new(nz.outputs[0], mix.inputs[0])
+        nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+        if bump:
+            bp = nt.nodes.new("ShaderNodeBump")
+            bp.inputs["Strength"].default_value = 1.0
+            bp.inputs["Distance"].default_value = bump
+            nt.links.new(nz.outputs[0], bp.inputs["Height"])
+            nt.links.new(bp.outputs[0], b.inputs["Normal"])
     return m
+
+
+def wire(bm, p0, p1, r=0.007, mi=0):
+    """Thin square-section wire between two points."""
+    p0, p1 = Vector(p0), Vector(p1)
+    ax = (p1 - p0).normalized()
+    u = ax.cross(Vector((1, 0, 0))).normalized()
+    w = ax.cross(u)
+    ring = [u * r + w * r, -u * r + w * r, -u * r - w * r, u * r - w * r]
+    a = [bm.verts.new(p0 + d) for d in ring]
+    b = [bm.verts.new(p1 + d) for d in ring]
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((a[i], a[j], b[j], b[i])).material_index = mi
+
+
+def overhead(cx, y0, y1, m_steel, m_wire, span=54.0, masts=None):
+    """25 kV overhead line: masts, cantilevers, catenary, droppers and contact wire."""
+    bm = bmesh.new()
+    xm = cx + 2.9
+    n = max(1, int((y1 - y0) / span))
+    ys = masts or [y0 + (y1 - y0) * (i + 0.5) / n for i in range(n)]
+    ZC, ZM = 5.52, 6.9
+    for y in ys:
+        box(bm, xm - 0.1, xm + 0.1, y - 0.1, y + 0.1, -0.62, 8.2, 0)
+        box(bm, xm - 0.35, xm + 0.35, y - 0.35, y + 0.35, -0.62, -0.2, 0)
+        wire(bm, (xm, y, 7.3), (cx, y, ZM), 0.025, 0)
+        wire(bm, (xm, y, 6.1), (cx + 0.2, y, ZC + 0.25), 0.025, 0)
+        wire(bm, (cx + 0.2, y, ZC + 0.25), (cx, y, ZM), 0.02, 0)
+        wire(bm, (cx + 0.2, y, ZC + 0.25), (cx - 0.25, y, ZC + 0.03), 0.012, 0)
+        box(bm, xm - 0.16, xm - 0.04, y - 0.05, y + 0.05, 5.9, 6.3, 2)
+        box(bm, xm - 0.16, xm - 0.04, y - 0.05, y + 0.05, 7.1, 7.5, 2)
+    ends = [y0] + ys + [y1]
+    for a, b in zip(ends, ends[1:]):
+        k = max(2, int((b - a) / 4.5))
+        prev = None
+        for i in range(k + 1):
+            t = i / k
+            y = a + (b - a) * t
+            sag = 0.9 * 4 * t * (1 - t) if (a in ys and b in ys) else 0.0
+            p = (cx, y, ZM - sag)
+            if prev:
+                wire(bm, prev, p, 0.007, 1)
+            if 0 < i < k and i % 2 == 0:
+                wire(bm, p, (cx, y, ZC), 0.004, 1)
+            prev = p
+    wire(bm, (cx, y0, ZC), (cx, y1, ZC), 0.008, 1)
+    return obj_from_bm("ohe", bm, [m_steel, m_wire, mat("insulator", (0.45, 0.2, 0.12), 0.3)])
+
+
+def trees(m_leaf, m_trunk, seed=3):
+    """A loose line of trees and scrub beyond the yard, so the horizon isn't bare."""
+    import random
+    rnd = random.Random(seed)
+    bm = bmesh.new()
+    for side, x0, x1 in ((-1, -95.0, -34.0), (1, 64.0, 130.0)):
+        for i in range(170):
+            x = rnd.uniform(x0, x1)
+            y = rnd.uniform(-420.0, 90.0)
+            h = rnd.uniform(5.0, 13.0)
+            r = h * rnd.uniform(0.32, 0.5)
+            box(bm, x - 0.18, x + 0.18, y - 0.18, y + 0.18, -0.62, h * 0.55, 1)
+            for k in range(rnd.randint(2, 4)):
+                res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r * rnd.uniform(0.6, 1.0))
+                off = Vector((x + rnd.uniform(-r, r) * 0.5, y + rnd.uniform(-r, r) * 0.5, h * rnd.uniform(0.6, 0.95)))
+                for v in res["verts"]:
+                    v.co = Vector((v.co.x, v.co.y, v.co.z * 0.8)) + off
+    o = obj_from_bm("trees", bm, [m_leaf, m_trunk])
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return o
 
 
 def obj_from_bm(name, bm, mats):
@@ -150,6 +242,9 @@ def setup(fast=False):
         try:
             sky.sun_elevation = math.radians(32)
             sky.sun_rotation = math.radians(215)
+            sky.sun_disc = False              # the Sun lamp below casts the shadows
+            sky.aerosol_density = 0.6         # clearer air: bluer sky, less white horizon
+            sky.ozone_density = 1.5
         except AttributeError:
             pass
         nt.links.new(sky.outputs[0], bg.inputs[0])
@@ -164,20 +259,26 @@ def setup(fast=False):
     so.rotation_euler = (math.radians(58), 0, math.radians(215 - 180 + 90))
     sc.collection.objects.link(so)
     # ground, track, platform
-    m_rail = mat("rail", (0.35, 0.33, 0.31), 0.35, 1.0)
-    m_sl = mat("sleeper", (0.42, 0.41, 0.38), 0.85)
-    m_bal = mat("ballast", (0.22, 0.2, 0.18), 0.95)
-    m_gr = mat("ground", (0.17, 0.15, 0.12), 0.95)
-    m_pf = mat("platform", (0.45, 0.43, 0.4), 0.8)
+    m_rail = mat("rail", (0.3, 0.2, 0.14), 0.5, 0.8, noise=40.0, vary=0.25)
+    m_sl = mat("sleeper", (0.42, 0.41, 0.38), 0.9, noise=25.0, bump=0.004, vary=0.15)
+    m_bal = mat("ballast", (0.24, 0.215, 0.19), 0.95, noise=38.0, bump=0.03, vary=0.5)
+    m_gr = mat("ground", (0.2, 0.165, 0.11), 0.95, noise=0.35, bump=0.02, vary=0.4)
+    m_pf = mat("platform", (0.45, 0.43, 0.4), 0.8, noise=6.0, bump=0.002, vary=0.12)
     m_edge = mat("edge", (0.9, 0.75, 0.1), 0.6)
+    m_mast = mat("mast", (0.5, 0.52, 0.53), 0.5, 0.9, noise=30.0, vary=0.15)
+    m_wire = mat("wire", (0.45, 0.3, 0.2), 0.4, 1.0)
     bm = bmesh.new()
     box(bm, -400, 400, -800, 200, -0.7, -0.62)
     obj_from_bm("ground", bm, [m_gr])
     for key, x in X.items():
         if key == "RAKE":
             track(x, -600, 60, m_rail, m_sl, m_bal)
+            overhead(x, -600, 60, m_mast, m_wire)
         else:
-            track(x, -15, 15, m_rail, m_sl, m_bal)
+            # display tracks: masts stand well beyond the vehicle, clear of every camera
+            track(x, -48, 48, m_rail, m_sl, m_bal)
+            overhead(x, -48, 48, m_mast, m_wire, masts=[-36.0, 36.0])
+    trees(mat("leaf", (0.07, 0.13, 0.04), 0.9, noise=1.2, bump=0.25, vary=0.5), mat("trunk", (0.12, 0.09, 0.06), 0.9))
     bm = bmesh.new()
     box(bm, X["RAKE"] - 7.5, X["RAKE"] - 1.8, -300, 30, -0.62, 0.84, 0)
     box(bm, X["RAKE"] - 1.8, X["RAKE"] - 1.7, -300, 30, 0.835, 0.845, 1)
@@ -198,7 +299,7 @@ def interior_lights(cam_x):
     x = X[key]
     out = []
     if key == "WAP5":
-        spots = [(x, 7.5, 3.95), (x, -7.6, 3.95), (x + 1.1, 0, 3.8), (x - 1.1, 0, 3.8)]
+        spots = [(x, 7.9, 3.86), (x, -7.4, 3.86), (x + 1.1, 0, 3.8), (x - 1.1, 0, 3.8)]
         size = (0.6, 0.6)
     else:
         spots = [(x + 0.68, y * 0.87, 3.9) for y in range(-12, 13, 2)] + [(x - 1.1, y * 0.87, 3.6) for y in range(-10, 11, 2)]
@@ -228,7 +329,7 @@ def shot(co, name, loc, target, lens, inside=False, hide_masters=False):
     co.data.clip_start = 0.03
     co.data.clip_end = 3000
     sc.cycles.max_bounces = 10 if inside else 6
-    sc.view_settings.exposure = -1.0 if inside else -1.9
+    sc.view_settings.exposure = -1.9
     lights = interior_lights(loc[0]) if inside else []
     sc.render.filepath = os.path.join(OUT, name + ".png")
     bpy.ops.render.render(write_still=True)

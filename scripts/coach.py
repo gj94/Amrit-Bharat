@@ -1,8 +1,10 @@
 """LHB-type Amrit Bharat 2.0 coaches (v2, high detail): SL, GS, SLRD.
 
-Livery from photos: grey body, orange roof, orange stripe just under the
-windows, barred non-AC windows with red emergency shutters, orange slanted
-stripes and boards near the ends.
+Livery from photos (Banaras-Sealdah rake, ICF roll-out pictures): orange roof,
+dark grey window band, a tall orange band from just under the windows down to a
+grey skirt, orange doors, barred non-AC windows, red-framed emergency windows
+with a red louvre shutter, orange slanted stripes and boards near the ends.
+Interior: saffron leatherette berths on dark grey frames, pale panels.
 
 Coach origin: rail top, centred between bogies. Front end = +Y.
 Body 23.0 m, coupler face to coupler face 24.0 m, bogie centres 14.9 m.
@@ -24,7 +26,7 @@ BOGIE_Y = 7.45
 NSE = 3.2
 INNER_TOP = ZTOP - T - 0.03
 WIN_Z = (2.13, 2.95)
-STRIPE = (1.88, 2.06)
+STRIPE = (1.50, 2.03)     # tall orange band: about window height, grey skirt below
 PITCH = 1.74
 Y0_BAYS = -8.7
 
@@ -133,13 +135,28 @@ class Coach:
             self.glass.face("AB_GlassFrost", [(xg, y, z) for y, z in hole])
             return
         if kind == "emergency":
-            self.ext.frame("AB_ShutterRed", rrect(w - 0.002, h - 0.002, 0.055, 5, yc, zc),
-                           rrect(w - 0.07, h - 0.07, 0.03, 5, yc, zc), P, s * (W - 0.03), s * (W - 0.005))
-            n = 11
+            # bold red frame standing proud of the body, red louvre shutter over one
+            # half, plain bars over the other (as on the Banaras-Sealdah rake)
+            self.ext.frame("AB_ShutterRed", rrect(w + 0.13, h + 0.13, 0.11, 5, yc, zc),
+                           rrect(w - 0.03, h - 0.03, 0.05, 5, yc, zc), P, s * W, s * (W + 0.016))
+            self.ext.rbox("AB_ShutterRed", sorted((s * (W - 0.03), s * (W + 0.012))), (yc - 0.025, yc + 0.025),
+                          (z0, z1), r=0.005, seg=1)
+            ya, yb = (yc - w / 2 + 0.02, yc - 0.025) if s > 0 else (yc + 0.025, yc + w / 2 - 0.02)
+            n = 12
             for k in range(n):
-                z = z0 + 0.05 + k * (h - 0.1) / n
-                self.ext.rbox("AB_ShutterRed", sorted((s * (W - 0.03), s * (W - 0.012))), (yc - w / 2 + 0.04, yc + w / 2 - 0.04),
-                              (z, z + 0.055), r=0.004, seg=1)
+                z = z0 + 0.03 + k * (h - 0.06) / n
+                self.ext.rbox("AB_ShutterRed", sorted((s * (W - 0.03), s * (W - 0.008))), (ya, yb),
+                              (z, z + 0.05), r=0.004, seg=1)
+            ya, yb = (yc + 0.025, yc + w / 2 - 0.02) if s > 0 else (yc - w / 2 + 0.02, yc - 0.025)
+            for k in range(1, 9):
+                z = z0 + h * k / 9
+                self.ext.cyl("AB_Steel", (xg, ya, z), (xg, yb, z), 0.0075, seg=6, caps=False)
+            xs = s * (WI + 0.012)
+            self.glass.face("AB_Glass", [(xs, ya, zc + 0.02), (xs, yb, zc + 0.02), (xs, yb, z1 - 0.03), (xs, ya, z1 - 0.03)])
+            # inside: red pull handle and instruction plate
+            self.inn.rbox("AB_Red", sorted((s * (WI - 0.03), s * WI)), (yc - 0.09, yc + 0.09), (z1 + 0.05, z1 + 0.11), r=0.008, seg=1)
+            self.inn.tube("AB_Red", [(s * (WI - 0.01), yc - 0.12, z0 + 0.1), (s * (WI - 0.06), yc - 0.12, z0 + 0.13),
+                                     (s * (WI - 0.06), yc - 0.12, z0 + 0.27), (s * (WI - 0.01), yc - 0.12, z0 + 0.3)], 0.009, seg=6)
             return
         # barred window: horizontal round bars + two vertical flats
         nb = 8 if kind == "barred" else 5
@@ -237,7 +254,9 @@ class Coach:
 
     def berth(self, x0, x1, y0, y1, z, t=0.085, m="AB_Berth", rail=None, seams=3):
         mb = self.inn
-        mb.rbox(m, (x0, x1), (y0, y1), (z - t, z), r=0.025, seg=3)
+        # saffron cushion on a dark grey base with a proud edge
+        mb.rbox(m, (x0 + 0.006, x1 - 0.006), (y0 + 0.006, y1 - 0.006), (z - t * 0.6, z), r=0.022, seg=3)
+        mb.rbox("AB_BerthTrim", (x0, x1), (y0, y1), (z - t, z - t * 0.5), r=0.012, seg=2)
         for k in range(1, seams + 1):
             x = x0 + (x1 - x0) * k / (seams + 1)
             mb.box("AB_BerthSeam", (x - 0.004, x + 0.004), (y0 + 0.02, y1 - 0.02), (z - 0.001, z + 0.001))
@@ -312,7 +331,11 @@ class Coach:
                              yw_v, xa, xb, hinge_x=(xb if s > 0 else xa))
             # basin + mirror inside cubicle
             self.basin(s * (WI - 0.2), e * 9.35, ZF + 0.85, s)
-            self.inn.rbox("AB_GlassFrost", sorted((s * (WI - 0.012), s * WI)), (e * 9.35 - 0.2, e * 9.35 + 0.2), (ZF + 1.05, ZF + 1.5), r=0.01)
+            self.inn.rbox("AB_Mirror", sorted((s * (WI - 0.012), s * WI)), (e * 9.35 - 0.2, e * 9.35 + 0.2), (ZF + 1.05, ZF + 1.5), r=0.01)
+            # toilet sign above the door (vestibule side) and a soap dispenser inside
+            self.inn.rbox("AB_Sign", (min(xa, xb) + 0.12, max(xa, xb) - 0.12), sorted((yw_v + e * 0.021, yw_v + e * 0.026)), (ZF + 2.08, ZF + 2.2), r=0.008, seg=1)
+            front_text(self.inn, "TOILET", 0.06, "AB_White", (xa + xb) / 2, yw_v + e * 0.027, ZF + 2.14, facing=e)
+            self.inn.rbox("AB_SteelDark", sorted((s * (WI - 0.06), s * WI)), (e * 9.35 + 0.26, e * 9.35 + 0.34), (ZF + 1.0, ZF + 1.16), r=0.01)
             # grab bars
             self.inn.tube("AB_Steel", [(s * 0.48, e * 9.3, ZF + 0.8), (s * 0.48, e * 9.9, ZF + 0.8)], 0.016, seg=8)
             # indicator above door
@@ -324,7 +347,14 @@ class Coach:
             xb = s * 1.36
             self.inn.rbox("AB_SMC", sorted((s * (WI - 0.01), s * 1.15)), sorted((yw_v, yw_v + e * 0.3)), (ZF + 0.6, ZF + 0.85), r=0.02)
             self.basin(xb, yw_v + e * 0.15, ZF + 0.86, s)
-            self.inn.rbox("AB_GlassFrost", sorted((s * 1.15, s * (WI - 0.01))), sorted((yw_v + e * 0.02, yw_v + e * 0.03)), (ZF + 1.05, ZF + 1.55), r=0.01)
+            self.inn.rbox("AB_Mirror", sorted((s * 1.15, s * (WI - 0.01))), sorted((yw_v + e * 0.02, yw_v + e * 0.03)), (ZF + 1.05, ZF + 1.55), r=0.01)
+        # CCTV dome and a green EXIT sign over the gangway door
+        zc = roof_inner(0.0) - 0.004
+        self.inn.cyl("AB_White", (0, e * 10.75, zc), (0, e * 10.75, zc - 0.015), 0.07, seg=16)
+        self.inn.sphere("AB_BlackGloss", (0, e * 10.75, zc - 0.015), 0.05, seg=14, rings=6)
+        yx = e * (HALF - T - 0.004)
+        self.inn.rbox("AB_SignGreen", (-0.2, 0.2), sorted((yx, yx - e * 0.012)), (ZF + 2.08, ZF + 2.2), r=0.008, seg=1)
+        front_text(self.inn, "EXIT", 0.07, "AB_White", 0.0, yx - e * 0.013, ZF + 2.14, facing=-e)
         ye = e * (HALF - T - 0.12)
         self.inn.lathe("AB_Red", (0.78, ye, ZF + 0.5), (0, 0, 1), [(0, 0.0), (0, 0.075), (0.45, 0.075), (0.5, 0.05), (0.55, 0.02), (0.55, 0.0)], seg=16, closed=False)
         self.inn.rbox("AB_Yellow", (-0.72, -0.52), sorted((e * (HALF - T - 0.03), e * (HALF - T))), (ZF + 1.25, ZF + 1.55), r=0.01)
@@ -348,9 +378,9 @@ class Coach:
             yc = (y0 + y1) / 2
             emerg = i in (2, 7)
             self.window(-1, yc, 1.15, kind="emergency" if emerg else "barred")
-            self.window(1, yc, 1.05, kind="emergency" if emerg and False else "barred")
+            self.window(1, yc, 1.05, kind="emergency" if i in (1, 6) else "barred")
             if kind == "SL":
-                self.sleeper_bay(y0, y1, yc)
+                self.sleeper_bay(y0, y1, yc, first=i * 8 + 1)
             else:
                 self.general_bay(y0, y1, yc)
             fan(self.inn, -0.65, yc, roof_inner(0.65))
@@ -361,11 +391,28 @@ class Coach:
         self.lamp_strip(0.68, Y0_BAYS, -Y0_BAYS, w=0.1)
         self.lamp_strip(-1.12, Y0_BAYS, -Y0_BAYS, w=0.06)
 
-    def sleeper_bay(self, y0, y1, yc):
+    def number_plate(self, text, x, y, z, face):
+        """Small blue berth-number plate on a partition face."""
+        self.inn.rbox("AB_Sign", (x - 0.055, x + 0.055), sorted((y, y + face * 0.004)), (z - 0.035, z + 0.035), r=0.006, seg=1)
+        front_text(self.inn, text, 0.045, "AB_White", x, y + face * 0.0045, z, facing=face)
+
+    def sleeper_bay(self, y0, y1, yc, first=1):
         for ya, yb, face in ((y0 + 0.025, y0 + 0.645, 1), (y1 - 0.645, y1 - 0.025, -1)):
             self.berth(-WI + 0.01, 0.3, ya, yb, ZF + 0.46)
             self.col.box("AB_Black", (-WI, 0.30), (ya, yb), (ZF, ZF + 0.46))
             yr = ya if face > 0 else yb
+            yfr = yb if face > 0 else ya
+            # legs and a luggage securing bar under the lower berth
+            for x in (-0.75, 0.24):
+                self.inn.cyl("AB_SteelDark", (x, yfr - face * 0.05, ZF), (x, yfr - face * 0.05, ZF + 0.37), 0.02, seg=8)
+            self.inn.tube("AB_Steel", [(-WI + 0.08, yfr - face * 0.05, ZF + 0.12), (0.24, yfr - face * 0.05, ZF + 0.12)], 0.009, seg=6)
+            # berth numbers (lower / middle / upper) and coat hooks on the partition
+            n0 = first + (0 if face > 0 else 3)
+            ypl = (y0 + 0.018) if face > 0 else (y1 - 0.018)
+            for k, zz in enumerate((0.78, 1.32, 2.2)):
+                self.number_plate(str(n0 + k), 0.16, ypl, ZF + zz, face)
+            for x in (-0.55, -1.2):
+                self.inn.tube("AB_Steel", [(x, ypl, ZF + 1.78), (x, ypl + face * 0.04, ZF + 1.78), (x, ypl + face * 0.05, ZF + 1.81)], 0.006, seg=6)
             # middle berth folded down as backrest + its chains
             self.inn.rbox("AB_Berth", (-WI + 0.02, 0.28), sorted((yr, yr + face * 0.085)), (ZF + 0.5, ZF + 1.12), r=0.025, seg=3)
             self.berth(-WI + 0.06, 0.3, ya, yb, ZF + 1.93, rail='x1')
@@ -385,6 +432,14 @@ class Coach:
         self.inn.tube("AB_Steel", [(1.04, y0 + 0.2, ZF + 1.8), (1.04, y0 + 0.2, ZF + 1.96), (1.04, y1 - 0.2, ZF + 1.96), (1.04, y1 - 0.2, ZF + 1.8)], 0.012, seg=8)
         self.charge_panel(1.3, y0 + 0.017, ZF + 0.62, 1)
         self.charge_panel(1.3, y0 + 0.017, ZF + 1.95, 1)
+        self.number_plate(str(first + 6), 1.08, y0 + 0.016, ZF + 0.95, 1)
+        self.number_plate(str(first + 7), 1.08, y0 + 0.016, ZF + 1.6, 1)
+        # alarm chain: red handle on a short chain with its plate, above the main window
+        xa = -(WI - 0.012)
+        self.inn.rbox("AB_Red", (-WI, xa), (yc + 0.3, yc + 0.52), (ZF + 1.72, ZF + 1.8), r=0.006, seg=1)
+        self.inn.cyl("AB_Steel", (xa - 0.01, yc + 0.41, ZF + 1.72), (xa - 0.01, yc + 0.41, ZF + 1.6), 0.004, seg=4)
+        self.inn.tube("AB_Red", [(xa - 0.01, yc + 0.37, ZF + 1.6), (xa - 0.01, yc + 0.45, ZF + 1.6), (xa - 0.01, yc + 0.45, ZF + 1.55),
+                                 (xa - 0.01, yc + 0.37, ZF + 1.55), (xa - 0.01, yc + 0.37, ZF + 1.6)], 0.008, seg=6)
 
     def general_bay(self, y0, y1, yc):
         for ya, face in ((y0 + 0.02, 1), (y1 - 0.02, -1)):
@@ -543,6 +598,8 @@ class Coach:
                     mb.tube("AB_Steel", [(s * W, y, 1.42), (s * (W + 0.06), y, 1.47), (s * (W + 0.06), y, 2.95), (s * W, y, 3.0)], 0.017, seg=8)
                 for z, d in ((0.98, 0.0), (0.66, 0.06)):
                     mb.rbox("AB_SteelDark", sorted((s * (1.36 - d), s * (W + 0.05))), (yc - w / 2, yc + w / 2), (z - 0.035, z), r=0.006, seg=1)
+                    # yellow anti-slip nosing
+                    mb.box("AB_Yellow", sorted((s * (W + 0.015), s * (W + 0.052))), (yc - w / 2 + 0.005, yc + w / 2 - 0.005), (z - 0.036, z + 0.003))
                     for k in range(5):
                         y = yc - w / 2 + 0.08 + k * (w - 0.16) / 4
                         mb.box("AB_Black", sorted((s * (1.38 - d), s * (W + 0.04))), (y - 0.01, y + 0.01), (z, z + 0.004))
@@ -570,6 +627,24 @@ class Coach:
                 # coach code board near the door
                 yb = e * 9.15
                 self.ext.rbox("AB_Black", sorted((s * W, s * (W + 0.012))), (yb - 0.2, yb + 0.2), (3.02, 3.2), r=0.01)
+                # national flag and a louvred vent beside the door
+                yfl = e * 10.22
+                for m, za, zb2 in (("AB_FlagGreen", 2.84, 2.885), ("AB_White", 2.885, 2.93), ("AB_FlagSaffron", 2.93, 2.975)):
+                    poly([(yfl - 0.1, za), (yfl + 0.1, za), (yfl + 0.1, zb2), (yfl - 0.1, zb2)], m)
+                self.ext.cyl("AB_FlagNavy", (s * (W + 0.0015), yfl, 2.9075), (s * (W + 0.003), yfl, 2.9075), 0.017, seg=12)
+                self.ext.frame("AB_Rubber", rrect(0.26, 0.36, 0.03, 3, yfl, 2.5), rrect(0.2, 0.3, 0.015, 3, yfl, 2.5),
+                               plane_x(0), s * W, s * (W + 0.01))
+                self.ext.box("AB_Black", sorted((s * (W + 0.0005), s * (W + 0.002))), (yfl - 0.1, yfl + 0.1), (2.35, 2.65))
+                for k in range(7):
+                    z = 2.365 + k * 0.04
+                    self.ext.rbox("AB_CoachGrey", sorted((s * (W + 0.002), s * (W + 0.012))), (yfl - 0.098, yfl + 0.098), (z, z + 0.024), r=0.004, seg=1)
+            # panel joints along the body side (thin dark lines)
+            for k in range(-5, 6):
+                yj = k * PITCH
+                spans = self.win_spans[s] + [(dy - dw / 2, dy + dw / 2) for ds, dy, dw, _, _ in self.doors if ds == s]
+                if any(a - 0.05 < yj < b + 0.05 for a, b in spans):
+                    continue
+                self.ext.box("AB_Black", sorted((s * (W - 0.001), s * (W + 0.0012))), (yj - 0.003, yj + 0.003), (ZF + 0.02, ZCANT - 0.02))
             label = {"SL": "SLEEPER CLASS", "GS": "SECOND CLASS", "SLRD": "SLRD  DIVYANG"}[self.kind]
             code = {"SL": "S1", "GS": "GS", "SLRD": "SLRD"}[self.kind]
             for e in (1, -1):
@@ -580,12 +655,18 @@ class Coach:
             self.ext.rbox("AB_Black", sorted((s * W, s * (W + 0.015))), (yb - 0.75, yb + 0.75), (3.03, 3.21), r=0.012)
             self.ext.rbox("AB_Orange", sorted((s * (W + 0.015), s * (W + 0.017))), (yb - 0.72, yb - 0.52), (3.05, 3.19), r=0.005, seg=1)
             side_text(self.ext, "AMRIT BHARAT EXPRESS", 0.08, "AB_White", s * (W + 0.018), yb + 0.08, 3.12, s)
-            side_text(self.ext, "भारतीय रेल", 0.2, "AB_Orange", s * (W + 0.002), -s * 4.2, 1.7, s, deva=True)
-            # IR logo roundel on the stripe
+            # lettering on the orange band is dark grey (photos), plus the English name
+            zband = (STRIPE[0] + STRIPE[1]) / 2
+            y_hi, y_en = (5.6, -6.9) if self.kind == "SLRD" else (-s * 4.2, s * 4.4)   # clear of the luggage doors
+            side_text(self.ext, "भारतीय रेल", 0.2, "AB_LocoPanel", s * (W + 0.002), y_hi, zband, s, deva=True)
+            side_text(self.ext, "INDIAN RAILWAYS", 0.14, "AB_LocoPanel", s * (W + 0.002), y_en, zband, s)
+            side_text(self.ext, "अमृत भारत", 0.16, "AB_Orange", s * (W + 0.002), -s * 6.3, 3.12, s, deva=True)
+            # IR logo roundel on the orange band
             for e in (1, -1):
-                c = Vector((s * (W + 0.003), e * 8.95, 1.97))
-                self.ext.cyl("AB_White", c, c + Vector((s * 0.003, 0, 0)), 0.075, seg=20)
-                self.ext.cyl("AB_FlagNavy", c + Vector((s * 0.003, 0, 0)), c + Vector((s * 0.005, 0, 0)), 0.055, seg=20)
+                c = Vector((s * (W + 0.003), e * 8.95, zband))
+                self.ext.cyl("AB_White", c, c + Vector((s * 0.003, 0, 0)), 0.11, seg=24)
+                self.ext.cyl("AB_FlagNavy", c + Vector((s * 0.003, 0, 0)), c + Vector((s * 0.005, 0, 0)), 0.085, seg=24)
+                self.ext.cyl("AB_Yellow", c + Vector((s * 0.005, 0, 0)), c + Vector((s * 0.006, 0, 0)), 0.04, seg=16)
 
     # ------------------------------------------------------------ build
     def build(self):
@@ -632,6 +713,11 @@ class Coach:
     def interior_common(self):
         self.inn.box("AB_Floor", (-WI, WI), (-HALF + T, HALF - T), (ZB + T, ZF))
         self.inn.box("AB_FloorAisle", (0.38, 0.98), (Y0_BAYS, -Y0_BAYS), (ZF, ZF + 0.002))
+        # yellow threshold strips at the side doors and gangways, skirting along the walls
+        for s, yc, w, zt, kind in self.doors:
+            self.inn.box("AB_Yellow", sorted((s * (WI - 0.09), s * (WI - 0.01))), (yc - w / 2, yc + w / 2), (ZF, ZF + 0.003))
+        for e in (1, -1):
+            self.inn.box("AB_Yellow", (-0.45, 0.45), sorted((e * (HALF - T - 0.1), e * (HALF - T - 0.02))), (ZF, ZF + 0.003))
         c = self.col
         c.box("AB_Black", (-W, W), (-HALF - 0.25, HALF + 0.25), (ZF - 0.12, ZF))
         c.box("AB_Black", (-W, W), (-HALF, HALF), (ZCANT + 0.05, ZTOP))
@@ -666,8 +752,14 @@ class Coach:
             zc = ZF + 0.025 + h / 2
             outer = rrect(w - 0.012, h, 0.045, 5, yc, zc)
             win = rrect(w - 0.2, 0.62, 0.05, 5, yc, 2.62)
-            mb.frame("AB_CoachGrey", outer, _resample(win, len(outer)), P, xi, xo)
+            mb.frame("AB_Orange", outer, _resample(win, len(outer)), P, xi, xo)   # doors are orange all over
             mb.face("AB_Glass", [(s * (W - 0.024), y, z) for y, z in win])
+            # pressed panel line and kick plate
+            mb.rbox("AB_SteelDark", sorted((xo, xo + s * 0.004)), (yc - w / 2 + 0.05, yc + w / 2 - 0.05), (ZF + 0.05, ZF + 0.28), r=0.003, seg=1)
+            mb.box("AB_BerthSeam", sorted((xo, xo + s * 0.002)), (yc - w / 2 + 0.05, yc + w / 2 - 0.05), (2.18, 2.19))
+            for k in range(1, 5):
+                z = 2.3 + 0.64 * k / 5
+                mb.cyl("AB_Steel", (s * (W - 0.03), yc - w / 2 + 0.11, z), (s * (W - 0.03), yc + w / 2 - 0.11, z), 0.006, seg=6, caps=False)
             mb.frame("AB_Rubber", win, rrect(w - 0.24, 0.58, 0.035, 5, yc, 2.62), P, xo, xo + s * 0.006, back=False)
             # inner face colour
             hy = yc - w / 2 + 0.09 if yc > 0 else yc + w / 2 - 0.09

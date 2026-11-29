@@ -24,14 +24,170 @@ def srgb(h):
     return tuple(out)
 
 
+TEX_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "textures")
+TEX = {}
+
+
+def _tile_noise(rng, n, falloff, lo=1.0):
+    """Tileable noise in 0..1: white noise filtered in the frequency domain."""
+    import numpy as np
+    f = np.fft.fft2(rng.standard_normal((n, n)))
+    fx = np.fft.fftfreq(n)[:, None] * n
+    fy = np.fft.fftfreq(n)[None, :] * n
+    r = np.sqrt(fx * fx + fy * fy)
+    r[0, 0] = 1.0
+    f *= 1.0 / np.maximum(r, lo) ** falloff
+    f[0, 0] = 0.0
+    a = np.real(np.fft.ifft2(f))
+    a -= a.min()
+    return a / a.max()
+
+
+def make_textures(n=512):
+    """Small tileable detail maps (multiplied onto the flat paint colours).
+    Written to textures/ and packed, so the .blend and the .glb files carry them."""
+    import numpy as np
+    os.makedirs(TEX_DIR, exist_ok=True)
+    rng = np.random.default_rng(7)
+    maps = {}
+    # exterior paint: soft mottling, faint vertical rain streaks, fine speckle
+    mott = _tile_noise(rng, n, 2.2)
+    streak = np.repeat(_tile_noise(rng, n, 1.3)[:1, :], n, 0) * 0.6 + _tile_noise(rng, n, 1.6) * 0.4
+    fine = _tile_noise(rng, n, 0.4)
+    maps["paint"] = 0.9 + 0.06 * mott + 0.03 * streak + 0.02 * fine
+    # underframe / bogie dirt: stronger blotches
+    maps["grime"] = 0.62 + 0.3 * _tile_noise(rng, n, 1.8) + 0.1 * fine
+    # leatherette: fine pebbled grain
+    maps["leather"] = 0.84 + 0.16 * _tile_noise(rng, n, 0.15, lo=24.0)
+    # vinyl floor: mid-grey with light and dark flecks
+    fl = np.full((n, n), 0.86)
+    r = rng.random((n, n))
+    fl[r > 0.985] = 1.0
+    fl[r < 0.03] = 0.62
+    maps["floor"] = fl * (0.95 + 0.05 * mott)
+    # laminate wall panels: very light cloudiness
+    maps["panel"] = 0.94 + 0.06 * _tile_noise(rng, n, 1.5)
+    # brushed metal: horizontal hairlines
+    maps["brushed"] = 0.86 + 0.14 * np.repeat(rng.random((n, 1)), n, 1) * (0.7 + 0.3 * fine)
+    # loco paint: matte and blotchy like the real (hand-finished, weathered) locos
+    blot = _tile_noise(rng, n, 1.7)
+    blot = np.clip((blot - 0.3) / 0.45, 0.0, 1.0)
+    maps["paint_loco"] = 0.8 + 0.15 * blot + 0.03 * streak + 0.02 * fine
+    # sheet-metal relief as a tangent-space normal map: gentle panel waviness
+    # ("oil-canning") plus a fine orange-peel grain
+    hmap = _tile_noise(rng, n, 2.1) + 0.035 * _tile_noise(rng, n, 0.5, lo=30.0)
+    k = 7.0 * n / 512
+    dx = (np.roll(hmap, -1, 1) - np.roll(hmap, 1, 1)) * k
+    dy = (np.roll(hmap, -1, 0) - np.roll(hmap, 1, 0)) * k
+    ln = np.sqrt(dx * dx + dy * dy + 1.0)
+    maps["paint_n"] = np.stack([0.5 - 0.5 * dx / ln, 0.5 - 0.5 * dy / ln, 0.5 + 0.5 / ln, np.ones_like(ln)], -1)
+    # dirt overlays with their own alpha (used by the *_Weathering meshes):
+    # a run-down streak (strong at the top, fading down) and a splash band (strong at the bottom)
+    u = (np.arange(n) + 0.5) / n
+    v = u[:, None]
+    brown = (0.13, 0.105, 0.08)
+    a_streak = (v ** 1.6) * np.exp(-((u[None, :] - 0.5) / 0.2) ** 2) * (0.45 + 0.55 * _tile_noise(rng, n, 1.2)) * 0.42
+    a_band = ((1.0 - v) ** 1.8) * (0.35 + 0.65 * _tile_noise(rng, n, 1.5)) * 0.55
+    for key, al in (("dirt_streak", a_streak), ("dirt_band", a_band)):
+        rgba = np.empty((n, n, 4))
+        rgba[..., 0], rgba[..., 1], rgba[..., 2] = brown
+        rgba[..., 3] = al
+        maps[key] = rgba
+    for key, a in maps.items():
+        a = np.clip(a, 0.0, 1.0).astype(np.float32)
+        name = f"AB_tex_{key}"
+        img = bpy.data.images.get(name) or bpy.data.images.new(name, n, n, alpha=True)
+        if a.ndim == 2:
+            px = np.ones((n, n, 4), np.float32)
+            px[..., 0] = px[..., 1] = px[..., 2] = a
+        else:
+            px = a
+        img.alpha_mode = 'STRAIGHT'
+        img.pixels.foreach_set(px.ravel())
+        img.filepath_raw = os.path.join(TEX_DIR, f"{key}.png")
+        img.file_format = 'PNG'
+        img.save()
+        img.pack()
+        if key.endswith("_n"):
+            img.colorspace_settings.name = 'Non-Color'
+        TEX[key] = img
+
+
+def _mk_overlay(name, texkey, rough=0.9):
+    """Alpha-blended dirt overlay: colour and opacity both come from the texture."""
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(nd for nd in nt.nodes if nd.type == 'BSDF_PRINCIPLED')
+    ti = nt.nodes.new("ShaderNodeTexImage")
+    ti.image = TEX[texkey]
+    nt.links.new(ti.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(ti.outputs["Alpha"], bsdf.inputs["Alpha"])
+    bsdf.inputs["Roughness"].default_value = rough
+    try:
+        m.surface_render_method = 'BLENDED'
+    except AttributeError:
+        m.blend_method = 'BLEND'
+    m.use_backface_culling = False
+    MATS[name] = m
+    return m
+
+
+class UVQuads:
+    """Quads with explicit 0..1 UVs (for the dirt overlays)."""
+
+    def __init__(self, name):
+        self.name = name
+        self.bm = bmesh.new()
+        self.uv = self.bm.loops.layers.uv.new("UVMap")
+        self.mats = []
+
+    def quad(self, m, pts, uvs=((0, 0), (1, 0), (1, 1), (0, 1))):
+        m = M(m)
+        if m not in self.mats:
+            self.mats.append(m)
+        f = self.bm.faces.new([self.bm.verts.new(Vector(p)) for p in pts])
+        f.material_index = self.mats.index(m)
+        for lp, uv in zip(f.loops, uvs):
+            lp[self.uv].uv = uv
+
+    def finish(self, collection):
+        me = bpy.data.meshes.new(self.name)
+        self.bm.to_mesh(me)
+        self.bm.free()
+        for m in self.mats:
+            me.materials.append(m)
+        obj = bpy.data.objects.new(self.name, me)
+        collection.objects.link(obj)
+        return obj
+
+
 def _mk(name, hexcol, metal=0.0, rough=0.5, emit=None, strength=0.0,
-        alpha=1.0, double=False, coat=0.0):
+        alpha=1.0, double=False, coat=0.0, tex=None, nrm=None, nstr=1.0):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
     col = srgb(hexcol)
     bsdf.inputs["Base Color"].default_value = (*col, 1.0)
+    if tex and tex in TEX:
+        # detail map x paint colour (a Multiply mix the glTF exporter understands)
+        ti = nt.nodes.new("ShaderNodeTexImage")
+        ti.image = TEX[tex]
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = 'RGBA'
+        mix.blend_type = 'MULTIPLY'
+        mix.inputs[0].default_value = 1.0
+        mix.inputs[6].default_value = (*col, 1.0)
+        nt.links.new(ti.outputs["Color"], mix.inputs[7])
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    if nrm and nrm in TEX:
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = TEX[nrm]
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = nstr
+        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Metallic"].default_value = metal
     bsdf.inputs["Roughness"].default_value = rough
     if coat:
@@ -56,55 +212,68 @@ def _mk(name, hexcol, metal=0.0, rough=0.5, emit=None, strength=0.0,
 
 
 def make_materials():
+    make_textures()
     # exterior paint (from reference photos)
-    _mk("AB_Orange", "#F08A1C", rough=0.32, coat=0.3)
-    _mk("AB_LocoGrey", "#8E9194", rough=0.35, coat=0.3)     # light panels
-    _mk("AB_LocoMid", "#6C6F72", rough=0.35, coat=0.3)      # base body grey
-    _mk("AB_LocoPanel", "#46494C", rough=0.35, coat=0.3)    # dark panels
-    _mk("AB_CoachGrey", "#5F6265", rough=0.38, coat=0.2)
-    _mk("AB_RoofDark", "#3B3D40", rough=0.55)
+    # (loco greys are matte and blotchy on the real locos, not glossy)
+    _mk("AB_Orange", "#F0811A", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_LocoGrey", "#9A9C9C", rough=0.62, tex="paint_loco", nrm="paint_n")     # light panels
+    _mk("AB_LocoMid", "#7C7C7A", rough=0.62, tex="paint_loco", nrm="paint_n")      # base body grey
+    _mk("AB_LocoPanel", "#4E5052", rough=0.6, tex="paint_loco", nrm="paint_n")     # dark panels
+    _mk("AB_CoachGrey", "#5A5D60", rough=0.45, coat=0.15, tex="paint", nrm="paint_n", nstr=0.7)
+    _mk_overlay("AB_DirtStreak", "dirt_streak")
+    _mk_overlay("AB_DirtBand", "dirt_band")
+    _mk("AB_RoofDark", "#3B3D40", rough=0.6, tex="grime")
     _mk("AB_White", "#F2F2EE", rough=0.35)
     _mk("AB_Black", "#111214", rough=0.45)
     _mk("AB_BlackGloss", "#0A0B0C", rough=0.12)
     _mk("AB_Rubber", "#1A1A1A", rough=0.85)
-    _mk("AB_Steel", "#BFC3C7", metal=1.0, rough=0.28)
-    _mk("AB_SteelDark", "#6E7276", metal=1.0, rough=0.45)
-    _mk("AB_Alu", "#A9ADB1", metal=1.0, rough=0.35)
-    _mk("AB_Under", "#232528", rough=0.7)
-    _mk("AB_Bogie", "#26292C", metal=0.2, rough=0.6)
+    _mk("AB_Steel", "#BFC3C7", metal=1.0, rough=0.3, tex="brushed")
+    _mk("AB_SteelDark", "#6E7276", metal=1.0, rough=0.45, tex="brushed")
+    _mk("AB_Alu", "#A9ADB1", metal=1.0, rough=0.35, tex="brushed")
+    _mk("AB_Under", "#2B2A28", rough=0.8, tex="grime")
+    _mk("AB_Bogie", "#2E2D2B", metal=0.2, rough=0.7, tex="grime")
     _mk("AB_Wheel", "#55585B", metal=0.95, rough=0.32)
     _mk("AB_WheelTread", "#9EA2A6", metal=1.0, rough=0.2)
     _mk("AB_Spring", "#2E3134", metal=0.4, rough=0.5)
     _mk("AB_Yellow", "#E8B820", rough=0.45)
     _mk("AB_Red", "#C0261E", rough=0.4)
-    _mk("AB_ShutterRed", "#D8322A", rough=0.4)
+    _mk("AB_ShutterRed", "#D8261E", rough=0.38, coat=0.2, tex="paint")
     _mk("AB_FlagSaffron", "#FF9933", rough=0.5)
     _mk("AB_FlagGreen", "#138808", rough=0.5)
     _mk("AB_FlagNavy", "#000080", rough=0.5)
     _mk("AB_Glass", "#1E2A30", rough=0.03, alpha=0.25, double=True)
     _mk("AB_GlassTint", "#0E1418", rough=0.03, alpha=0.55, double=True)
+    _mk("AB_GlassCab", "#7FA6A2", rough=0.03, alpha=0.3, double=True)   # pale green-tinted cab glazing
     _mk("AB_GlassFrost", "#C9D3D7", rough=0.35, alpha=0.8, double=True)
+    _mk("AB_Mirror", "#DDE3E6", metal=1.0, rough=0.04)
     # interior
-    _mk("AB_Wall", "#ECEBE6", rough=0.45)
-    _mk("AB_WallGrey", "#C4C7C9", rough=0.45)
-    _mk("AB_Ceiling", "#F4F4F1", rough=0.5)
-    _mk("AB_Floor", "#5D6164", rough=0.75)
-    _mk("AB_FloorAisle", "#3F4245", rough=0.7)
-    _mk("AB_Berth", "#24272C", rough=0.68)
-    _mk("AB_BerthSeam", "#141518", rough=0.7)
-    _mk("AB_Seat", "#2A2E35", rough=0.68)
+    _mk("AB_Wall", "#E6E5E0", rough=0.45, tex="panel")
+    _mk("AB_WallGrey", "#BFC2C4", rough=0.45, tex="panel")
+    _mk("AB_Ceiling", "#F2F2EF", rough=0.5, tex="panel")
+    _mk("AB_Floor", "#666A6D", rough=0.7, tex="floor")
+    _mk("AB_FloorAisle", "#4A4D50", rough=0.65, tex="floor")
+    _mk("AB_Berth", "#E0761C", rough=0.6, tex="leather")         # saffron leatherette (2.0 interior photos)
+    _mk("AB_BerthSeam", "#8C4710", rough=0.7)
+    _mk("AB_BerthTrim", "#3A3D41", rough=0.6, tex="leather")     # dark grey edge / underside
+    _mk("AB_Seat", "#E0761C", rough=0.6, tex="leather")
     _mk("AB_Ceramic", "#F6F6F4", rough=0.12)
-    _mk("AB_SMC", "#E2E4E6", rough=0.3)
-    _mk("AB_Console", "#3E444B", rough=0.55)
-    _mk("AB_CabSeat", "#1E2226", rough=0.75)
-    _mk("AB_CabWall", "#D8D9D4", rough=0.5)
+    _mk("AB_SMC", "#DDDFE1", rough=0.3, tex="panel")
+    _mk("AB_Console", "#3E444B", rough=0.55, tex="leather")
+    _mk("AB_ConsoleLight", "#8D949B", rough=0.5)
+    _mk("AB_CabSeat", "#1E2226", rough=0.75, tex="leather")
+    _mk("AB_CabWall", "#D2D3CE", rough=0.5, tex="panel")
+    _mk("AB_Sign", "#1B4FA0", rough=0.5)
+    _mk("AB_SignGreen", "#17803C", rough=0.5)
     # emissive
     _mk("AB_Lamp", "#FFFFFF", emit="#FFF8EC", strength=5.0, double=True)
     _mk("AB_NightLamp", "#203A80", emit="#2E5BFF", strength=3.0)
     _mk("AB_Headlamp", "#FFFFFF", emit="#FFFFFF", strength=15.0)
     _mk("AB_RedLamp", "#FF2010", emit="#FF2010", strength=6.0)
-    _mk("AB_Screen", "#0A1A28", emit="#3A8FD0", strength=1.6)
-    _mk("AB_ScreenB", "#0A1A10", emit="#40C070", strength=1.2)
+    _mk("AB_Screen", "#06121C", emit="#16466E", strength=1.2)
+    _mk("AB_ScreenB", "#06140C", emit="#1E5E36", strength=1.0)
+    _mk("AB_ScreenLine", "#DDF2FF", emit="#BFE6FF", strength=3.0)
+    _mk("AB_ScreenGreen", "#B8FFC8", emit="#60FF90", strength=3.0)
+    _mk("AB_ScreenAmber", "#FFE0A0", emit="#FFB030", strength=3.0)
     _mk("AB_LED", "#100804", emit="#FF8A10", strength=3.0)
     _mk("AB_LEDRed", "#100404", emit="#FF2A10", strength=3.0)
 

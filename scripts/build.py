@@ -94,6 +94,13 @@ def main():
             print(f"{kind} built {time.time() - t0:.1f}s")
     bpy.context.view_layer.update()
 
+    # every visible mesh needs UVs now that materials carry detail textures
+    # (bogies, wheelsets and pantograph parts are built without them)
+    for r in roots.values():
+        for o in hierarchy(r):
+            if o.type == 'MESH' and not o.name.endswith("-colonly") and not o.data.uv_layers:
+                ablib.box_uv(o, 0.5)
+
     for key, r in roots.items():
         path = os.path.join(EXPORT, f"{r.name}.glb")
         export(hierarchy(r), path)

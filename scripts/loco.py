@@ -13,7 +13,7 @@ Origin: rail top, between bogies. Streamlined cab = +Y, blunt cab = -Y.
 import math
 import bmesh
 from mathutils import Vector, Matrix
-from ablib import (MB, coll, empty, set_parent, set_origin, solidify,
+from ablib import (MB, UVQuads, coll, empty, set_parent, set_origin, solidify,
                    boolean_diff, assign_materials, smooth_by_angle, side_text,
                    front_text, clip_rect, rrect, plane_x, plane_y, mirror_ring, box_uv)
 import bogies
@@ -165,6 +165,28 @@ def side_start(z):
     return yf(z) - rf(z)
 
 
+_EDGE = {}
+_SURR = {}
+
+
+def surround_x(z):
+    """Half-width of the dark windshield surround: it ends where the front-corner
+    fillet ends, i.e. on a mesh column, so its edge is a clean line (no stair-steps)."""
+    k = round(z, 4)
+    if k not in _SURR:
+        _SURR[k] = front_outline(z)[NF + NB1][0]
+    return _SURR[k]
+
+
+def side_edge(z):
+    """y where the corner fillet ends and the flat side begins (last outline point).
+    Livery tests use this so the colour boundary follows a mesh column exactly."""
+    k = round(z, 4)
+    if k not in _EDGE:
+        _EDGE[k] = front_outline(z)[-1][1]
+    return _EDGE[k]
+
+
 def wrap_edge(z):
     """Rear edge of the orange cab wrap on the side, leaning back like the windshield."""
     return side_start(z) - 0.25 - (z - STRIPE[1]) * 0.42
@@ -202,11 +224,11 @@ def shell_material(c, n):
         return "AB_Under"
     if n.z > 0.9 and z > ROOF - 0.02:
         return "AB_Orange" if (c.y > 6.3 or c.y < RCAB_BACK) else "AB_RoofDark"
-    if z >= TOPBAND and c.y <= side_start(z) - 0.02:
+    front = c.y > side_edge(z) - 0.01
+    if z >= TOPBAND and not front:
         return "AB_Orange"
-    front = c.y > side_start(z) - 0.02
     if front:
-        if SURROUND[0] <= z <= SURROUND[1] and abs(c.x) < interp(SURROUND_HW, z):
+        if SURROUND[0] <= z <= SURROUND[1] and abs(c.x) < surround_x(z) - 0.002:
             return "AB_LocoPanel"          # dark-grey windshield surround
         if z >= SURROUND[1]:
             return "AB_Orange"
@@ -253,6 +275,7 @@ class Loco:
         self.glass = MB(name + "_Glass")
         self.col = MB(name + "_Collision-colonly")
         self.cut = MB(name + "_cutter")
+        self.weather = UVQuads(name + "_Weathering")
         self.doors = []
         self.extra = []
 
@@ -295,7 +318,7 @@ class Loco:
             elif UG[0] < cc.z < UG[1] and abs(cc.x) < UG_HW:
                 ws.append(f)
         for f in ws:
-            self.glass.face("AB_GlassTint", [v.co.copy() for v in f.verts])
+            self.glass.face("AB_GlassCab", [v.co.copy() for v in f.verts])
         bmesh.ops.delete(bm, geom=ws, context='FACES')
         obj = sh.finish(self.c, recalc=False)
         solidify(obj, T)
@@ -313,7 +336,7 @@ class Loco:
             rect = rrect(0.57, 0.7, 0.08, 4, -7.36, 3.2)
             for poly, fm in ((trap, "AB_Rubber"), (rect, "AB_LocoGrey")):
                 self.cut.prism("AB_Black", list(poly), P, s * (HW - T - 0.1), s * (HW + 0.1))
-                self.glass.face("AB_GlassTint", [(s * (HW - T * 0.5), y, z) for y, z in poly])
+                self.glass.face("AB_GlassCab", [(s * (HW - T * 0.5), y, z) for y, z in poly])
                 self.ext.frame(fm, self._grow(poly, 0.04), list(poly), P, s * HW, s * (HW + 0.014))
             # machine-room grille windows (measured, they differ between the two sides)
             wins = [(5.05, 0.36, 1), (-2.14, 0.64, 2)] if s > 0 else [(5.05, 0.36, 1), (-5.26, 1.28, 2)]
@@ -323,7 +346,7 @@ class Loco:
         for xc in (-0.68, 0.68):
             r = rrect(1.0, 0.75, 0.07, 5, xc, 2.95)
             self.cut.prism("AB_Black", r, plane_y(0), -HEADSTOCK - 0.2, -HEADSTOCK + 0.15)
-            self.glass.face("AB_GlassTint", [(x, -HEADSTOCK + 0.02, z) for x, z in r])
+            self.glass.face("AB_GlassCab", [(x, -HEADSTOCK + 0.02, z) for x, z in r])
             self.ext.frame("AB_Rubber", rrect(1.07, 0.82, 0.1, 5, xc, 2.95), r, plane_y(0), -HEADSTOCK, -HEADSTOCK - 0.012)
         boolean_diff(obj, self.cut.finish(self.c))
         assign_materials(obj, shell_material)
@@ -370,7 +393,7 @@ class Loco:
                 d.decal(m, pts, P, 0.0)
             # orange cab wrap on the flat side, ending in a raked edge
             zs = [zb + (zt - zb) * k / 12 for k in range(13)]
-            wrap = [(wrap_edge(zb), zb)] + [(yf(z) - rf(z) - 0.002, z) for z in zs] + [(wrap_edge(zt), zt)]
+            wrap = [(wrap_edge(zb), zb)] + [(side_edge(z) + 0.004, z) for z in zs] + [(wrap_edge(zt), zt)]
             quad(wrap, "AB_Orange")
             # cab side dark panel: from the orange wrap edge back to the door
             quad([(FDOOR[1], zb), (wrap_edge(zb), zb), (wrap_edge(zt), zt), (FDOOR[1], zt)], "AB_LocoPanel")
@@ -405,9 +428,11 @@ class Loco:
                 side_text(self.ext, "INDIAN RAILWAYS", 0.42, "AB_Orange", s * (HW + 0.004), 1.2, 3.1, s)
             side_text(self.ext, "CLW", 0.06, "AB_Orange", s * (HW + 0.001), 7.0, 1.4, s)
         # cab front lettering on the lower orange band (as on 35028)
-        zt = 1.94
-        front_text(self.ext, "35028", 0.12, "AB_Black", 0.74, front_surface_y(0.74, zt) + 0.003, zt)
-        front_text(self.ext, "WAP5", 0.12, "AB_Black", -0.74, front_surface_y(0.74, zt) + 0.003, zt)
+        # (large black characters, as on the real locos: class, works, number)
+        zt = 1.98
+        front_text(self.ext, "35028", 0.17, "AB_Black", 0.68, front_surface_y(0.68, zt) + 0.004, zt)
+        front_text(self.ext, "WAP 5", 0.17, "AB_Black", -0.68, front_surface_y(0.68, zt) + 0.004, zt)
+        front_text(self.ext, "CLW", 0.1, "AB_Black", 0.0, front_surface_y(0.0, zt) + 0.004, zt)
 
     # ------------------------------------------------------------ cab front
     def cab_front(self):
@@ -430,7 +455,25 @@ class Loco:
         for m, z0, z1 in (("AB_FlagGreen", 2.3, 2.37), ("AB_White", 2.37, 2.44), ("AB_FlagSaffron", 2.44, 2.51)):
             pts = [(-0.17, on_bonnet(z0), z0), (0.17, on_bonnet(z0), z0), (0.17, on_bonnet(z1), z1), (-0.17, on_bonnet(z1), z1)]
             mb.face(m, pts)
-        mb.cyl("AB_FlagNavy", (0, on_bonnet(2.405), 2.405), (0, on_bonnet(2.405) + 0.002, 2.405), 0.028, seg=20)
+        # Ashoka chakra: rim, hub and spokes (not a solid dot)
+        yc_, zc_ = on_bonnet(2.405) + 0.001, 2.405
+        mb.lathe("AB_FlagNavy", (0, yc_, zc_), (0, 1, 0), [(0.0, 0.023), (0.002, 0.023), (0.002, 0.029), (0.0, 0.029)], seg=24)
+        mb.cyl("AB_FlagNavy", (0, yc_, zc_), (0, yc_ + 0.002, zc_), 0.006, seg=10)
+        for k in range(12):
+            a = math.radians(15 * k)
+            dx, dz = 0.026 * math.cos(a), 0.026 * math.sin(a)
+            mb.tube("AB_FlagNavy", [(-dx, yc_ + 0.001, zc_ - dz), (dx, yc_ + 0.001, zc_ + dz)], 0.0012, seg=3, caps=False)
+        # handrail under the windshield and lamp irons on the nose corners
+        zr = 2.69
+        mb.tube("AB_Steel", [(x, front_surface_y(x, zr) + (0.0 if abs(x) > 0.89 else 0.05), zr) for x in (-0.9, -0.84, -0.4, 0.0, 0.4, 0.84, 0.9)], 0.012, seg=8)
+        for s in (1, -1):
+            xl = s * 0.62
+            mb.rbox("AB_SteelDark", (xl - 0.015, xl + 0.015), (front_surface_y(xl, 1.72), front_surface_y(xl, 1.72) + 0.05), (1.68, 1.76), r=0.004, seg=1)
+            # red tail / marker lamps low on the nose
+            xm = s * 1.02
+            ym = front_surface_y(xm, 1.84)
+            mb.cyl("AB_BlackGloss", (xm, ym - 0.01, 1.84), (xm, ym + 0.012, 1.84), 0.05, seg=16)
+            mb.cyl("AB_RedLamp", (xm, ym + 0.012, 1.84), (xm, ym + 0.016, 1.84), 0.036, seg=16)
         # square recessed lamp pods beside the bonnet (centres +-0.93 m, z 2.03-2.47)
         for s in (1, -1):
             x, z = s * 1.0, 2.25
@@ -438,9 +481,16 @@ class Loco:
             mb.rbox("AB_BlackGloss", (x - 0.14, x + 0.14), (y - 0.06, y + 0.012), (2.03, 2.47), r=0.025, seg=2)
             mb.rbox("AB_LocoPanel", (x - 0.115, x + 0.115), (y + 0.005, y + 0.014), (2.05, 2.45), r=0.015, seg=1)
             for zz in (2.355, 2.145):
-                mb.cyl("AB_Steel", (x, y + 0.0, zz), (x, y + 0.02, zz), 0.085, seg=24)
-                mb.cyl("AB_Headlamp", (x, y + 0.02, zz), (x, y + 0.026, zz), 0.068, seg=24)
-                mb.cyl("AB_Black", (x, y + 0.026, zz), (x, y + 0.028, zz), 0.02, seg=12)
+                # dished reflector with a small bright source, as a real lamp unit
+                mb.lathe("AB_Steel", (x, y + 0.002, zz), (0, 1, 0), [(0.0, 0.03), (0.012, 0.055), (0.02, 0.08), (0.022, 0.088)], seg=24, closed=False)
+                mb.cyl("AB_BlackGloss", (x, y + 0.0, zz), (x, y + 0.004, zz), 0.088, seg=24)
+                mb.cyl("AB_Headlamp", (x, y + 0.004, zz), (x, y + 0.008, zz), 0.034, seg=16)
+            # tinted cover glass over the whole pod, held by a bolted bezel
+            self.glass.face("AB_GlassCab", [(x - 0.112, y + 0.027, 2.055), (x + 0.112, y + 0.027, 2.055), (x + 0.112, y + 0.027, 2.445), (x - 0.112, y + 0.027, 2.445)])
+            mb.frame("AB_BlackGloss", rrect(0.27, 0.43, 0.03, 3, x, 2.25), rrect(0.225, 0.39, 0.018, 3, x, 2.25), plane_y(0), y + 0.012, y + 0.03)
+            for bx_ in (-0.124, 0.124):
+                for bz_ in (2.07, 2.25, 2.43):
+                    mb.cyl("AB_Steel", (x + bx_, y + 0.03, bz_), (x + bx_, y + 0.034, bz_), 0.007, seg=6)
         # pantograph wipers parked in a V on the windshield
         for px, ang in ((0.3, 62), (-0.1, 118)):
             pv = Vector((px, 0, 2.82))
@@ -591,6 +641,142 @@ class Loco:
         mb.rbox("AB_RoofDark", (-0.9, -0.5), (1.5, 2.6), (top + 0.03, top + 0.2), r=0.03)
         mb.rbox("AB_RoofDark", (0.5, 0.9), (-2.0, -0.9), (top + 0.03, top + 0.2), r=0.03)
 
+    # ------------------------------------------------------------ surface detail + weathering
+    def surface_detail(self):
+        """Everything that stops the body reading as a smooth shell: panel joints, bolt
+        rows, gutter, access hatches, sand fillers, stencils, underframe piping, nose
+        fittings, extra roof equipment, and alpha-blended dirt (the *_Weathering mesh)."""
+        import random
+        rnd = random.Random(11)
+        mb = self.ext
+        wq = self.weather
+        for s in (1, -1):
+            grilles = [(5.05, 0.36), (-2.14, 0.64)] if s > 0 else [(5.05, 0.36), (-5.26, 1.28)]
+            busy = [(FDOOR[0] - 0.15, FDOOR[1] + 0.15), (RDOOR[0] - 0.15, RDOOR[1] + 0.15)]
+            busy += [(yc - w / 2 - 0.1, yc + w / 2 + 0.1) for yc, w in grilles]
+            busy += [(7.95, 8.6), (-7.75, -6.95)]          # cab side windows
+
+            def clear(y, pad=0.0):
+                return not any(a - pad < y < b + pad for a, b in busy)
+
+            def sbox(m, y0, y1, z0, z1, out, r=0.0):
+                xr = sorted((s * (HW - 0.002), s * (HW + out)))
+                if r:
+                    mb.rbox(m, xr, (y0, y1), (z0, z1), r=r, seg=1)
+                else:
+                    mb.box(m, xr, (y0, y1), (z0, z1))
+
+            def bolt(y, z, base=0.0, r=0.011):
+                mb.cyl("AB_LocoPanel", (s * (HW + base - 0.001), y, z), (s * (HW + base + 0.007), y, z), r, seg=6)
+
+            # vertical panel joints, the joint above the sole bar, rain gutter under the roof band
+            for k in range(14):
+                y = -7.6 + 1.14 * k
+                if y < 7.2:
+                    if clear(y):
+                        sbox("AB_Black", y - 0.0025, y + 0.0025, ZBODY + 0.03, TOPBAND - 0.03, 0.0012)
+                    else:
+                        sbox("AB_Black", y - 0.0025, y + 0.0025, ZBODY + 0.03, ZFL - 0.05, 0.0012)
+            sbox("AB_Black", -8.2, 7.6, 1.398, 1.402, 0.0012)
+            sbox("AB_Orange", -8.25, 7.55, TOPBAND - 0.014, TOPBAND + 0.018, 0.024, r=0.006)
+            # bolt rows along the sole bar and under the gutter
+            y = -8.1
+            while y < 7.5:
+                bolt(y, ZBODY + 0.055)
+                bolt(y, TOPBAND - 0.07, r=0.009)
+                y += 0.24
+            # bolts round the grille frames
+            for yc, w in grilles:
+                for a in (-1, 1):
+                    for t in (-0.42, -0.14, 0.14, 0.42):
+                        bolt(yc + a * (w / 2 + 0.025), 3.1 + t, base=0.02, r=0.009)
+                    nb = max(2, int(w / 0.22))
+                    for i in range(nb + 1):
+                        bolt(yc - w / 2 + w * i / nb, 3.1 + a * 0.525, base=0.02, r=0.009)
+            # access hatches low on the body, with latches
+            for yh in (-3.4, -1.3, 0.9, 3.0):
+                mb.frame("AB_LocoPanel", rrect(0.76, 0.42, 0.035, 3, yh, 1.66), rrect(0.72, 0.38, 0.02, 3, yh, 1.66),
+                         plane_x(0), s * HW, s * (HW + 0.005))
+                for dy in (-0.24, 0.24):
+                    sbox("AB_SteelDark", yh + dy - 0.022, yh + dy + 0.022, 1.455, 1.49, 0.014, r=0.004)
+                for dy in (-0.3, 0.3):
+                    sbox("AB_SteelDark", yh + dy - 0.03, yh + dy + 0.03, 1.855, 1.875, 0.012, r=0.003)
+            # sand filler lids over the bogies
+            for ys in (6.55, 3.75, -3.75, -7.35):
+                mb.cyl("AB_LocoPanel", (s * (HW - 0.002), ys, 1.56), (s * (HW + 0.014), ys, 1.56), 0.075, seg=18)
+                mb.cyl("AB_Yellow", (s * (HW + 0.014), ys, 1.56), (s * (HW + 0.016), ys, 1.56), 0.03, seg=12)
+                sbox("AB_SteelDark", ys - 0.012, ys + 0.012, 1.63, 1.66, 0.02, r=0.004)
+            # stencils (as on the real locos)
+            xt = s * (HW + 0.0016)
+            for yl in (6.35, -5.75):
+                side_text(self.ext, "LIFT", 0.05, "AB_White", xt, yl, 1.33, s)
+                pts = [(yl - 0.03, 1.39), (yl + 0.03, 1.39), (yl, 1.45)]
+                self.dec.decal("AB_White", pts if s > 0 else pts[::-1], plane_x(s * (HW + 0.0016)), 0.0)
+            side_text(self.ext, "D OUT    BC 1    D IN", 0.035, "AB_White", xt, 5.05, 1.31, s)
+            side_text(self.ext, "D OUT    BC 2    D IN", 0.035, "AB_White", xt, -4.0, 1.31, s)
+            # piping and cable runs along the sole bar, with clamps
+            for zz, rr, m in ((1.1, 0.019, "AB_SteelDark"), (1.04, 0.013, "AB_Black"), (0.99, 0.016, "AB_SteelDark")):
+                mb.tube(m, [(s * 1.52, -8.2, zz), (s * 1.52, 8.15, zz)], rr, seg=6)
+            for k in range(13):
+                yk = -7.8 + k * 1.3
+                mb.rbox("AB_Under", sorted((s * 1.49, s * 1.555)), (yk - 0.025, yk + 0.025), (0.96, 1.13), r=0.004, seg=1)
+            # weathering: splash band along the bottom, run-down streaks from the gutter,
+            # heavier streaks under the grilles
+            xw = s * (HW + 0.0052)
+            y = -8.2
+            while y < 7.5:
+                y2 = min(y + 2.3, 7.6)
+                wq.quad("AB_DirtBand", [(xw, y, ZBODY), (xw, y2, ZBODY), (xw, y2, ZBODY + 0.75), (xw, y, ZBODY + 0.75)])
+                y = y2
+            for _ in range(22):
+                yc = rnd.uniform(-8.0, 7.3)
+                w = rnd.uniform(0.1, 0.34)
+                L = rnd.uniform(0.5, 1.9)
+                zt = TOPBAND - 0.02
+                wq.quad("AB_DirtStreak", [(xw, yc - w / 2, zt - L), (xw, yc + w / 2, zt - L), (xw, yc + w / 2, zt), (xw, yc - w / 2, zt)])
+            for yc, w in grilles:
+                for i in range(4):
+                    ys = yc - w / 2 + w * (i + 0.5) / 4 + rnd.uniform(-0.04, 0.04)
+                    ww = rnd.uniform(0.12, 0.22)
+                    L = rnd.uniform(0.7, 1.3)
+                    xg = s * (HW + 0.0056)
+                    wq.quad("AB_DirtStreak", [(xg, ys - ww / 2, 2.56 - L), (xg, ys + ww / 2, 2.56 - L), (xg, ys + ww / 2, 2.56), (xg, ys - ww / 2, 2.56)])
+        # nose apron: seam, bolts, push-pull jumper sockets, tow hooks, grime
+        yp = 9.1
+        for s in (1, -1):
+            mb.box("AB_Black", sorted((s * 0.57, s * 1.0)), (yp - 0.001, yp + 0.0015), (0.898, 0.902))
+            for zz in (0.56, 1.24):
+                for k in range(4):
+                    xb = s * (0.63 + k * 0.115)
+                    mb.cyl("AB_LocoPanel", (xb, yp - 0.001, zz), (xb, yp + 0.008, zz), 0.012, seg=6)
+            xj = s * 0.86
+            mb.cyl("AB_BlackGloss", (xj, yp - 0.01, 0.76), (xj, yp + 0.075, 0.76), 0.062, seg=16)
+            mb.cyl("AB_Yellow" if s > 0 else "AB_Red", (xj, yp + 0.075, 0.76), (xj, yp + 0.09, 0.76), 0.05, seg=16)
+            mb.rbox("AB_SteelDark", (xj - 0.05, xj + 0.05), (yp, yp + 0.03), (0.83, 0.86), r=0.005, seg=1)
+            mb.rbox("AB_SteelDark", sorted((s * 0.62, s * 0.7)), (yp - 0.01, yp + 0.09), (0.58, 0.64), r=0.012, seg=2)
+            mb.cyl("AB_Black", (s * 0.66, yp + 0.06, 0.585), (s * 0.66, yp + 0.06, 0.635), 0.018, seg=8)
+            wq.quad("AB_DirtBand", [(s * 0.56, yp + 0.004, 0.48), (s * 1.0, yp + 0.004, 0.48), (s * 1.0, yp + 0.004, 1.3), (s * 0.56, yp + 0.004, 1.3)])
+        # roof: cable ducts along both edges, resistor boxes with louvres, cab air-conditioner
+        top = ROOF
+        for s in (1, -1):
+            mb.rbox("AB_RoofDark", sorted((s * 1.19, s * 1.26)), (-6.0, 6.2), (top - 0.01, top + 0.055), r=0.01, seg=1)
+            for k in range(9):
+                yk = -5.6 + k * 1.4
+                mb.rbox("AB_Under", sorted((s * 1.18, s * 1.27)), (yk - 0.03, yk + 0.03), (top, top + 0.062), r=0.004, seg=1)
+        for y0, y1 in ((4.75, 5.85), (-5.95, -5.25)):
+            mb.rbox("AB_RoofDark", (-0.85, 0.85), (y0, y1), (top + 0.03, top + 0.24), r=0.025, seg=2)
+            nsl = int((y1 - y0 - 0.1) / 0.085)
+            for k in range(nsl):
+                yk = y0 + 0.06 + k * 0.085
+                for xr in ((-0.78, -0.08), (0.08, 0.78)):
+                    mb.rbox("AB_Under", xr, (yk, yk + 0.045), (top + 0.24, top + 0.252), r=0.003, seg=1)
+        mb.rbox("AB_LocoMid", (-0.6, 0.6), (7.6, 8.1), (top + 0.12, top + 0.22), r=0.03, seg=2)
+        for k in range(7):
+            xk = -0.5 + k * 0.155
+            mb.rbox("AB_Under", (xk, xk + 0.09), (8.1, 8.106), (top + 0.14, top + 0.2), r=0.003, seg=1)
+        for xk, yk in ((-0.9, -1.0), (0.3, 3.0), (-0.3, -3.2)):
+            mb.tube("AB_Black", [(xk, yk, top + 0.04), (xk + 0.25, yk + 0.5, top + 0.06), (xk + 0.1, yk + 1.1, top + 0.04)], 0.018, seg=6)
+
     # ------------------------------------------------------------ cabs
     def cross_wall(self, y, openings=(), m="AB_CabWall", t=0.05):
         xa = -INNER_HW
@@ -625,6 +811,56 @@ class Loco:
             mtx = Matrix.Translation((xc, Y(0.3), ZFL + 1.02)) @ Matrix.Rotation(ang, 4, 'X')
             mb.rbox("AB_Black", (-w / 2 - 0.025, w / 2 + 0.025), (-0.03, 0.03), (-0.17, 0.17), r=0.01, mtx=mtx)
             mb.box(mat, (-w / 2, w / 2), (-f * 0.031, -f * 0.034), (-0.14, 0.14), mtx=mtx)
+            # screen content (emissive marks just proud of the panel)
+            yl = (-f * 0.0342, -f * 0.0356)
+            mb.box("AB_ScreenLine", (-w / 2 + 0.015, w / 2 - 0.015), yl, (0.118, 0.122), mtx=mtx)
+            if mat == "AB_ScreenB":            # fault / status text rows
+                for r in range(7):
+                    ln = w * (0.3 + 0.055 * ((r * 7) % 10))
+                    mb.box("AB_ScreenAmber" if r in (2, 5) else "AB_ScreenGreen", (-w / 2 + 0.03, -w / 2 + 0.03 + ln), yl,
+                           (0.085 - r * 0.031, 0.097 - r * 0.031), mtx=mtx)
+            elif xc < 0:                       # speedometer dial with needle and a bar gauge
+                for k in range(13):
+                    a = math.radians(215 - k * 20.8)
+                    cx, cz = -0.075 + 0.085 * math.cos(a), -0.02 + 0.085 * math.sin(a)
+                    d = 0.007 if k % 3 == 0 else 0.004
+                    mb.box("AB_ScreenLine", (cx - d, cx + d), yl, (cz - d, cz + d), mtx=mtx)
+                for k in range(1, 8):
+                    a = math.radians(120)
+                    cx, cz = -0.075 + 0.0095 * k * math.cos(a), -0.02 + 0.0095 * k * math.sin(a)
+                    mb.box("AB_ScreenAmber", (cx - 0.004, cx + 0.004), yl, (cz - 0.004, cz + 0.004), mtx=mtx)
+                for k in range(5):
+                    mb.box("AB_ScreenGreen" if k < 3 else "AB_ScreenAmber", (0.07, 0.17), yl, (-0.1 + k * 0.038, -0.076 + k * 0.038), mtx=mtx)
+            else:                              # brake pressures as vertical bars
+                for k in range(6):
+                    hgt = 0.06 + 0.035 * ((k * 5) % 4)
+                    mb.box("AB_ScreenAmber" if k == 3 else "AB_ScreenLine", (-0.16 + k * 0.055, -0.125 + k * 0.055), yl, (-0.11, -0.11 + hgt), mtx=mtx)
+        # instrument binnacle with two air-pressure gauges
+        mb.rbox("AB_Console", (0.0, 0.36), sorted((Y(0.16), Y(0.36))), (ZFL + 0.84, ZFL + 1.1), r=0.02)
+        for xg in (0.09, 0.27):
+            yg = Y(0.16)
+            mb.cyl("AB_Black", (xg, yg, ZFL + 0.99), (xg, yg - f * 0.012, ZFL + 0.99), 0.068, seg=24)
+            mb.cyl("AB_White", (xg, yg - f * 0.012, ZFL + 0.99), (xg, yg - f * 0.014, ZFL + 0.99), 0.058, seg=24)
+            mb.tube("AB_Red", [(xg, yg - f * 0.016, ZFL + 0.99), (xg + 0.03, yg - f * 0.016, ZFL + 1.03)], 0.003, seg=4)
+            mb.tube("AB_Black", [(xg, yg - f * 0.016, ZFL + 0.99), (xg - 0.035, yg - f * 0.016, ZFL + 1.015)], 0.003, seg=4)
+            mb.cyl("AB_Black", (xg, yg - f * 0.014, ZFL + 0.99), (xg, yg - f * 0.019, ZFL + 0.99), 0.008, seg=8)
+        # footrest, handset, emergency stop, light desk inlay and a rubber floor mat
+        mb.tube("AB_Steel", [(-0.95, Y(-0.1), ZFL + 0.16), (0.95, Y(-0.1), ZFL + 0.16)], 0.016, seg=8)
+        mb.rbox("AB_Black", (0.88, 0.95), sorted((Y(0.0), Y(0.2))), (ZFL + 0.84, ZFL + 0.885), r=0.012)
+        mb.tube("AB_Black", [(0.915, Y(0.0), ZFL + 0.85), (0.93, Y(-0.06), ZFL + 0.7), (0.9, Y(-0.02), ZFL + 0.55)], 0.006, seg=5)
+        mb.cyl("AB_Yellow", (0.62, Y(0.08), ZFL + 0.84), (0.62, Y(0.08), ZFL + 0.86), 0.045, seg=14)
+        mb.cyl("AB_Red", (0.62, Y(0.08), ZFL + 0.86), (0.62, Y(0.08), ZFL + 0.895), 0.03, seg=14)
+        mb.box("AB_ConsoleLight", (0.42, 0.84), sorted((Y(-0.01), Y(0.2))), (ZFL + 0.8, ZFL + 0.842))
+        mb.box("AB_FloorAisle", (-1.2, 1.2), sorted((Y(-1.05), Y(-0.02))), (ZFL, ZFL + 0.004))
+        # cab fan on a bracket (standard on Indian locos)
+        xf, yfan, zf = 1.02, Y(-0.25), ROOF - T - 0.3
+        mb.tube("AB_SteelDark", [(xf, yfan, ROOF - T - 0.02), (xf, yfan, zf + 0.02), (xf, yfan - f * 0.06, zf)], 0.012, seg=6)
+        mb.cyl("AB_SteelDark", (xf, yfan - f * 0.03, zf), (xf, yfan - f * 0.12, zf), 0.04, seg=12)
+        for yy in (-f * 0.1, -f * 0.16):
+            mb.lathe("AB_Steel", (xf, yfan + yy, zf), (0, 1, 0), [(-0.003, 0.13), (0.003, 0.13), (0.003, 0.136), (-0.003, 0.136)], seg=24)
+        for k in range(3):
+            a = math.radians(120 * k)
+            mb.tube("AB_WallGrey", [(xf, yfan - f * 0.13, zf), (xf + 0.11 * math.cos(a), yfan - f * 0.13, zf + 0.11 * math.sin(a))], 0.02, seg=4)
         mb.rbox("AB_Console", (-1.12, -0.05), sorted((Y(-0.02), Y(0.22))), (ZFL + 0.72, ZFL + 0.84), r=0.02)
         mb.cyl("AB_SteelDark", (-0.3, Y(0.1), ZFL + 0.84), (-0.3, Y(0.1), ZFL + 0.98), 0.02, seg=8)
         mb.sphere("AB_Red", (-0.3, Y(0.1), ZFL + 1.0), 0.035, seg=12, rings=6)
@@ -708,12 +944,16 @@ class Loco:
         outer = rrect(y1 - y0 - 0.012, h, 0.055, 6, (y0 + y1) / 2, ZFL + 0.025 + h / 2)
         win = rrect(y1 - y0 - 0.2, 0.78, 0.06, 6, (y0 + y1) / 2, 2.98)
         mb.frame("AB_Orange", outer, _resample(win, len(outer)), P, xi, xo)
-        mb.face("AB_GlassTint", [(s * (HW - T / 2), y, z) for y, z in win])
+        mb.face("AB_GlassCab", [(s * (HW - T / 2), y, z) for y, z in win])
         mb.frame("AB_Rubber", win, rrect(y1 - y0 - 0.23, 0.75, 0.045, 6, (y0 + y1) / 2, 2.98), P, xo, xo + s * 0.006, back=False)
         hy = y0 + 0.1 if y0 > 0 else y1 - 0.1
         mb.rbox("AB_Steel", sorted((xo, xo + s * 0.04)), (hy - 0.02, hy + 0.02), (2.25, 2.55), r=0.01)
         mb.rbox("AB_Steel", sorted((xi, xi - s * 0.05)), (hy - 0.02, hy + 0.02), (2.3, 2.5), r=0.01)
         mb.rbox("AB_SteelDark", sorted((xo, xo + s * 0.01)), ((y0 + y1) / 2 - 0.05, (y0 + y1) / 2 + 0.05), (2.15, 2.2), r=0.005)
+        hy0 = (y1 - 0.06) if y0 > 0 else (y0 + 0.015)
+        for zh in (1.95, 2.7, 3.4):
+            mb.rbox("AB_SteelDark", sorted((xo, xo + s * 0.016)), (hy0, hy0 + 0.045), (zh, zh + 0.13), r=0.005, seg=1)
+        mb.rbox("AB_SteelDark", sorted((xo, xo + s * 0.004)), (y0 + 0.05, y1 - 0.05), (ZFL + 0.06, ZFL + 0.3), r=0.003, seg=1)
         o = mb.finish(self.c, smooth_angle=35)
         hinge_y = y1 if y0 > 0 else y0
         set_origin(o, (xi, hinge_y, ZFL))
@@ -772,6 +1012,7 @@ class Loco:
         self.undergear()
         self.sides_and_roof()
         self.decals()
+        self.surface_detail()
         self.collision()
         objs = [shell, self.ext.finish(self.c, smooth_angle=35), self.dec.finish(self.c, recalc=False),
                 self.inn.finish(self.c, smooth_angle=35), self.glass.finish(self.c, recalc=False)]
@@ -783,6 +1024,7 @@ class Loco:
         objs += self.extra
         for o in objs:
             box_uv(o, 0.5)
+        objs.append(self.weather.finish(self.c))      # keeps its own 0..1 UVs
         objs.append(col)
         for o in objs:
             set_parent(o, self.root)
