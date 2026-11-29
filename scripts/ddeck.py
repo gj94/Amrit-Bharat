@@ -1,0 +1,177 @@
+"""LHB AC double-decker chair car (Uday / Double Decker Express type).
+
+Published: height about 4.37 m and width about 3.05 m (LHB coach article), on the
+standard 24.0 m LHB length; 120 seats. The lower deck sits in a well between the bogies.
+"""
+import math
+from mathutils import Vector
+from ablib import (MB, UVQuads, coll, empty, boolean_diff, assign_materials, smooth_by_angle,
+                   side_text, rrect, plane_x, plane_y, _mk)
+import stocklib as sl
+import bogies
+
+L, HL, W, HW, T = 23.54, 11.77, 3.05, 1.525, 0.045
+ZB, ZW, ZC, ZT = 1.12, 0.42, 3.72, 4.366          # end underside, well underside, cant rail, roof top
+ZF_END, ZF_LOW, ZF_UP = 1.32, 0.56, 2.46          # floor levels
+WELL = 5.9
+BOGIE_C = 14.9
+SPECS = {"DOUBLEDECKER": dict(docs=dict(
+    title="LHB AC double-decker chair car",
+    official=["Height about 4,370 mm (4,366 mm modelled)", "Width about 3,050 mm", "Length over couplers 24,000 mm (standard LHB)",
+              "Bogie centres 14,900 mm (standard LHB)", "120 seats"],
+    estimated=["Deck floor heights (lower 560 mm, upper 2,460 mm, end platforms 1,320 mm)", "Length of the lowered well between the bogies",
+               "Window, door, stair and seat layout; roof and underframe equipment (from photographs)"],
+    sources=["https://en.wikipedia.org/wiki/LHB_coach", "https://www.irfca.org/faq/faq-stock.html"],
+    notes="Livery: yellow with a red lower band and orange lining, after the Uday Express scheme. Two decks of 3+2 seats between "
+          "the bogies with stairs at each end, single-level end sections with the doors. IRFCA notes the overall height is only "
+          "about 4.5 inches more than a normal coach."), cam=(0.2, 5.2, -9, 3.95))}
+
+
+class DoubleDecker:
+    def __init__(self, parent_coll):
+        n = self.name = "IR_LHB_DOUBLEDECKER"
+        self.c = coll(n, parent_coll)
+        self.root = empty(n, (0, 0, 0), self.c)
+        self.ext, self.dec, self.inn = MB(n + "_Exterior"), MB(n + "_Decals"), MB(n + "_Interior")
+        self.glass, self.col, self.cut = MB(n + "_Glass"), MB(n + "_Collision-colonly"), MB(n + "_cutter")
+        self.weather = UVQuads(n + "_Weathering")
+
+    def seat(self, x, y, zf, face, w=0.45):
+        mb = self.inn
+        mb.rbox("AB_SteelDark", (x - w / 2 + 0.06, x + w / 2 - 0.06), (y - 0.16, y + 0.16), (zf, zf + 0.28), r=0.01, seg=1)
+        mb.rbox("AB_Seat", (x - w / 2 + 0.02, x + w / 2 - 0.02), (y - 0.22, y + 0.22), (zf + 0.28, zf + 0.42), r=0.04, seg=2)
+        yb = y - face * 0.22
+        pts = [(yb, zf + 0.38), (yb - face * 0.09, zf + 0.38), (yb - face * 0.17, zf + 1.1), (yb - face * 0.08, zf + 1.12)]
+        mb.prism_yz("AB_Seat", pts if face > 0 else pts[::-1], x - w / 2 + 0.03, x + w / 2 - 0.03)
+        mb.rbox("AB_White", (x - 0.12, x + 0.12), sorted((yb - face * 0.07, yb - face * 0.1)), (zf + 0.9, zf + 1.1), r=0.01, seg=1)
+
+    def build(self):
+        ext, inn, col, P = self.ext, self.inn, self.col, plane_x(0)
+        zs_end = [ZB, 1.45, 1.95, 2.0, ZC, ZT]
+        sil = ([(-HL, z) for z in zs_end] + [(HL, z) for z in reversed(zs_end)] +
+               [(WELL + 0.6, ZB), (WELL, ZW), (-WELL, ZW), (-WELL - 0.6, ZB)])
+        shell = sl.loft_body(self.name + "_Shell", self.c, sil, W, ZC, corner_r=0.08, end_depth=0.4, nse=3.0, t=T)
+        spans = {1: [], -1: []}
+
+        def win(s, yc, w, z0, z1):
+            r = rrect(w, z1 - z0, 0.09, 5, yc, (z0 + z1) / 2)
+            self.cut.prism("AB_Black", r, P, s * (HW - T - 0.1), s * (HW + 0.1))
+            ext.frame("AB_Rubber", rrect(w + 0.08, z1 - z0 + 0.08, 0.13, 5, yc, (z0 + z1) / 2), r, P, s * HW, s * (HW + 0.008))
+            self.glass.face("AB_GlassTint", [(s * (HW - 0.012), y, z) for y, z in r])
+            spans[s].append((yc - w / 2, yc + w / 2, z0, z1))
+        n = 8
+        pitch = (2 * WELL - 0.4) / n
+        for s in (1, -1):
+            for k in range(n):
+                yc = -WELL + 0.2 + (k + 0.5) * pitch
+                win(s, yc, pitch - 0.28, 1.22, 1.88)          # lower deck
+                win(s, yc, pitch - 0.28, 3.02, 3.62)          # upper deck
+            for e in (1, -1):
+                win(s, e * 8.3, 1.1, 2.2, 2.9)                # end saloon
+                ya, yb = sorted((e * 10.5, e * 11.3))         # door
+                self.cut.prism("AB_Black", rrect(yb - ya, 1.9, 0.05, 4, (ya + yb) / 2, ZF_END + 0.97), P, s * (HW - T - 0.1), s * (HW + 0.1))
+                ext.rbox("AB_UdayRed", sorted((s * (HW - 0.04), s * (HW - 0.008))), (ya + 0.01, yb - 0.01), (ZF_END + 0.02, ZF_END + 1.9), r=0.01, seg=1)
+                self.glass.face("AB_GlassTint", [(s * (HW - 0.006), ya + 0.15, 2.4), (s * (HW - 0.006), yb - 0.15, 2.4), (s * (HW - 0.006), yb - 0.15, 3.0), (s * (HW - 0.006), ya + 0.15, 3.0)])
+                for yy in (ya - 0.07, yb + 0.07):
+                    ext.tube("AB_Steel", [(s * HW, yy, 1.45), (s * (HW + 0.06), yy, 1.5), (s * (HW + 0.06), yy, 2.9), (s * HW, yy, 2.95)], 0.015, seg=8)
+                for z in (0.98, 0.66):
+                    ext.rbox("AB_SteelDark", sorted((s * 1.3, s * (HW + 0.05))), (ya, yb), (z - 0.035, z), r=0.006, seg=1)
+                    ext.box("AB_Yellow", sorted((s * (HW + 0.015), s * (HW + 0.052))), (ya, yb), (z - 0.036, z + 0.003))
+            # livery: red lower band and orange lining as decals on the flat side
+            Pd = plane_x(s * (HW + 0.002))
+            for z0, z1, m in ((ZW + 0.02, 1.1, "AB_UdayRed"), (1.95, 2.0, "AB_TejasOrange"), (1.45, 1.95, "AB_UdayRed")):
+                pieces = [(-WELL + 0.02, WELL - 0.02)] if z1 <= 1.12 else [(-HL + 0.1, -11.32), (-10.48, 10.48), (11.32, HL - 0.1)]
+                for a, b in pieces:
+                    ya = a
+                    for w0, w1, q0, q1 in sorted(spans[s]):
+                        if a < w0 and w1 < b and q0 < z1 and q1 > z0:
+                            if w0 - ya > 0.02:
+                                self.dec.decal(m, [(ya, z0), (w0 - 0.05, z0), (w0 - 0.05, z1), (ya, z1)][::s], Pd, 0.0)
+                            ya = w1 + 0.05
+                    self.dec.decal(m, [(ya, z0), (b, z0), (b, z1), (ya, z1)][::s], Pd, 0.0)
+            side_text(ext, "DOUBLE DECKER", 0.2, "AB_UdayRed", s * (HW + 0.003), s * 1.5, 2.45, s)
+            side_text(ext, "भारतीय रेल", 0.2, "AB_UdayRed", s * (HW + 0.003), -s * 3.2, 2.45, s, deva=True)
+            sl.weather_side(self.weather, s, HW, -HL + 0.1, HL - 0.1, ZB, ZC - 0.03, seed=5, n=12, band=0.4)
+        for e in (1, -1):
+            self.cut.box("AB_Black", (-0.45, 0.45), sorted((e * (HL - 0.15), e * (HL + 0.15))), (ZF_END + 0.02, ZF_END + 2.0))
+        boolean_diff(shell, self.cut.finish(self.c))
+
+        def mat(c, n):
+            yy = c.y - max(-HL + 0.5, min(HL - 0.5, c.y))
+            d = Vector((c.x, yy * 2.0, c.z - 2.4))
+            if abs(n.x) < 0.5 and abs(n.y) < 0.5 and abs(n.z) < 0.5:
+                return "AB_Rubber"
+            if n.dot(d) < 0:
+                return "AB_Wall" if c.z < ZC else "AB_Ceiling"
+            if n.z < -0.6:
+                return "AB_Under"
+            if c.z > ZC + 0.03 and n.z > 0.3:
+                return "AB_PaintGrey"
+            if abs(n.y) > 0.5:
+                return "AB_UdayRed" if c.z < 1.95 else "AB_TejasYellow"
+            return "AB_TejasYellow"
+        assign_materials(shell, mat)
+        smooth_by_angle(shell, 32)
+        # floors, stairs, partitions
+        hx = HW - T
+        inn.box("AB_Carpet", (-hx, hx), (-WELL + 0.1, WELL - 0.1), (ZF_LOW - 0.04, ZF_LOW))
+        inn.box("AB_Floor", (-hx, hx), (-WELL - 1.3, WELL + 1.3), (ZF_UP - 0.08, ZF_UP))
+        col.box("AB_Black", (-hx, hx), (-WELL - 1.3, WELL + 1.3), (ZF_UP - 0.08, ZF_UP))
+        col.box("AB_Black", (-hx, hx), (-WELL, WELL), (ZW, ZF_LOW))
+        for e in (1, -1):
+            inn.box("AB_Floor", (-hx, hx), sorted((e * (WELL + 0.5), e * (HL - T))), (ZF_END - 0.05, ZF_END))
+            col.box("AB_Black", (-hx, hx), sorted((e * (WELL + 0.5), e * HL)), (ZF_END - 0.12, ZF_END))
+            # stairs: down to the lower deck on one side, up to the upper deck on the other
+            for k in range(4):
+                y0 = e * (WELL + 0.5 - k * 0.28)
+                inn.box("AB_FloorAisle", (0.05, hx), sorted((y0, y0 - e * 0.28)), (ZF_LOW, ZF_END - (k + 1) * (ZF_END - ZF_LOW) / 5))
+            for k in range(6):
+                y0 = e * (WELL + 1.9 - k * 0.27)
+                zz = ZF_END + (k + 1) * (ZF_UP - ZF_END) / 6
+                inn.box("AB_FloorAisle", (-hx, -0.05), sorted((y0, y0 - e * 0.27)), (zz - 0.04, zz))
+            inn.tube("AB_Steel", [(-0.05, e * (WELL + 1.9), ZF_END + 0.95), (-0.05, e * (WELL + 0.3), ZF_UP + 0.95)], 0.016, seg=8)
+            inn.tube("AB_Steel", [(0.05, e * (WELL + 0.5), ZF_END + 0.95), (0.05, e * (WELL - 0.6), ZF_LOW + 0.95)], 0.016, seg=8)
+            inn.box("AB_Wall", (-hx, hx), sorted((e * 9.6, e * 9.64)), (ZF_END + 2.0, ZC + 0.2))
+            for s in (1, -1):          # end saloon: a few seats beside the windows
+                for k in range(2):
+                    self.seat(s * (hx - 0.3), e * (7.9 + k * 0.9), ZF_END, -e)
+                    self.seat(s * (hx - 0.76), e * (7.9 + k * 0.9), ZF_END, -e)
+        rows = int((2 * WELL - 1.2) / 0.92)
+        for zf, lo in ((ZF_LOW, True), (ZF_UP, False)):
+            y0 = -(rows - 1) * 0.92 / 2
+            for r in range(rows):
+                y = y0 + r * 0.92
+                face = 1 if r >= rows // 2 else -1
+                for x in (-hx + 0.28, -hx + 0.73, -hx + 1.18, hx - 0.28, hx - 0.73):
+                    self.seat(x, y, zf, face)
+            for x in (-0.9, 0.9):
+                zl = (ZF_UP - 0.09) if lo else (ZT - T - 0.12)
+                inn.box("AB_Lamp", (x - 0.04, x + 0.04), (-WELL + 0.2, WELL - 0.2), (zl - 0.008, zl - 0.003))
+        # ends, roof AC units, underframe
+        for e in (1, -1):
+            y0 = e * HL
+            ext.frame("AB_Rubber", rrect(1.5, 2.3, 0.12, 4, 0, ZF_END + 1.08), rrect(0.92, 2.0, 0.08, 4, 0, ZF_END + 1.02), plane_y(0), y0, y0 + e * 0.25)
+            ext.rbox("AB_Under", (-1.42, 1.42), sorted((y0 - e * 0.28, y0 - e * 0.02)), (0.86, ZB), r=0.02)
+            sl.cbc(ext, y0, e, e * 12.0)
+            sl.hoses(ext, y0, e, xs=((0.36, "AB_Red"), (-0.36, "AB_Yellow")))
+            yc = e * 9.0
+            ext.rbox("AB_PaintGrey", (-0.95, 0.95), (yc - 1.2, yc + 1.2), (ZT - 0.12, ZT + 0.16), r=0.05, seg=2)
+            for dy in (-0.55, 0.55):
+                ext.cyl("AB_Black", (0, yc + dy, ZT + 0.16), (0, yc + dy, ZT + 0.165), 0.36, seg=24)
+        for s in (1, -1):
+            ext.rbox("AB_PaintGrey", sorted((s * (HW - 0.002), s * (HW + 0.024))), (-HL, HL), (ZC - 0.02, ZC + 0.012), r=0.006, seg=1)
+            for e in (1, -1):
+                ext.rbox("AB_Under", sorted((s * 0.3, s * 1.25)), sorted((e * 9.6, e * 10.6)), (0.62, ZB), r=0.05, seg=2)
+        sl.finish_vehicle(self.root, self.c, shell, [self.ext, self.dec, self.inn, self.glass], self.weather, self.col)
+        for yb in (BOGIE_C / 2, -BOGIE_C / 2):
+            bogies.coach_bogie(f"{self.name}_Bogie{'F' if yb > 0 else 'R'}", self.c, yb, parent=self.root)
+        return self.root
+
+
+def build(key, parent_coll):
+    _mk("AB_TejasYellow", "#EDB21C", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_TejasOrange", "#E0641A", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_UdayRed", "#C22F25", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
+    _mk("AB_Seat", "#7A2430", rough=0.6, tex="leather")
+    _mk("AB_Carpet", "#3B4654", rough=0.9, tex="leather")
+    return DoubleDecker(parent_coll).build()

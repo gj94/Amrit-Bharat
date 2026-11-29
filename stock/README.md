@@ -35,6 +35,7 @@ All use the standard LHB shell: 23,540 mm body, 24,000 mm over couplers, 3,240 m
 | [VISTADOME](VISTADOME) | Vistadome | 44 seats, glass roof panels, glazed observation end |
 | [PANTRY](PANTRY) | AC hot buffet (pantry) car | kitchen counters, ovens, sinks, stores, side corridor |
 | [EOG](EOG) | End-on-generation power car | two generator sets, luggage room, guard's compartment |
+| [DOUBLEDECKER](DOUBLEDECKER) | AC double-decker chair car (own shell: about 4,370 mm high, 3,050 mm wide) | two decks of 3+2 seats, stairs at each end |
 
 The Amrit Bharat sleeper, general and luggage/guard coaches are in the repository root.
 
@@ -55,8 +56,7 @@ The Amrit Bharat sleeper, general and luggage/guard coaches are in the repositor
 * Liveries are one representative scheme per type; most of these classes carry several.
 * The locomotive bogies share one generic three-axle or two-axle design; the multiple units reuse
   the LHB coach bogie. They have the right wheel diameter and axle spacing, not class-specific castings.
-* Not built: a double-decker coach, trailer and non-driving motor cars for the multiple units,
-  and anything freight.
+* Not built: trailer and non-driving motor cars for the multiple units, and anything freight.
 
 ## Rebuilding
 
@@ -73,4 +73,5 @@ rebuild only the model, or add `--fast` for quick low-quality previews.
 | `scripts/eloco.py` | WAP-4, WAP-5 |
 | `scripts/dloco.py` | WDM-3A, WDM-3D, WDP-4, WDP-4B, WDP-4D |
 | `scripts/coachvar.py` | the LHB coach variants (on top of `coach.py`) |
+| `scripts/ddeck.py` | the double-decker coach |
 | `scripts/mu.py` | EMU, MEMU, DEMU driving cars |

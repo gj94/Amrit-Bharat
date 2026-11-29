@@ -31,6 +31,7 @@ REG = {
     "VISTADOME": ("coachvar", "VISTADOME", "coach"),
     "PANTRY": ("coachvar", "PANTRY", "coach"),
     "EOG": ("coachvar", "EOG", "coach"),
+    "DOUBLEDECKER": ("ddeck", "DOUBLEDECKER", "coach"),
     "EMU": ("mu", "EMU", "mu"),
     "MEMU": ("mu", "MEMU", "mu"),
     "DEMU": ("mu", "DEMU", "mu"),
@@ -149,8 +150,10 @@ def build_one(name, do_render, fast):
             shots["cab"] = dict(loc=(x - 0.1, hl - 1.7, 2.9), target=(x - 0.1, hl + 1.5, 2.2), lens=14, inside=True)
             shots["interior"] = dict(loc=(x + 0.0, -hl + 1.0, 2.9), target=(x, hl, 2.2), lens=16, inside=True)
         elif kind == "coach":
-            cx, cy, ty = getattr(mod, "SPECS", {}).get(key, {}).get("cam", (0.68, 8.3, -9))
-            shots["interior"] = dict(loc=(x + cx, cy, 2.95), target=(x + cx * 0.6, ty, 2.25), lens=16, inside=True)
+            cam = getattr(mod, "SPECS", {}).get(key, {}).get("cam", (0.68, 8.3, -9))
+            cx, cy, ty = cam[:3]
+            cz = cam[3] if len(cam) > 3 else 2.95
+            shots["interior"] = dict(loc=(x + cx, cy, cz), target=(x + cx * 0.6, ty, cz - 0.7), lens=16, inside=True)
             shots["detail"] = dict(loc=(x + 4.2, hl - 0.5, 2.3), target=(x, hl - 4.5, 2.1), lens=30)
         for sn, kw in shots.items():
             if ONLY and sn not in ONLY:
