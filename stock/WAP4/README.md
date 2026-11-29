@@ -39,6 +39,7 @@ Livery: red with a yellow band and cream lining, as carried by many Howrah, Ghaz
 ## Sources
 
 - https://en.wikipedia.org/wiki/Indian_locomotive_class_WAP-4
+- https://www.irfca.org/faq/faq-loco2e.html
 
 ## Top-level nodes
 

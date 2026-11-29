@@ -37,7 +37,7 @@ SPECS = {
             estimated=["Length over headstocks 17,524 mm (official length minus two 635 mm buffers)", "Body shell width 3,055 mm",
                        "Roof height 3,900 mm", "Bogie centres 10,400 mm", "Bogie axle spacing 1,900 + 1,900 mm",
                        "Cab, door, louvre and lamp positions (from photographs)"],
-            sources=["https://en.wikipedia.org/wiki/Indian_locomotive_class_WAP-4"],
+            sources=["https://en.wikipedia.org/wiki/Indian_locomotive_class_WAP-4", "https://www.irfca.org/faq/faq-loco2e.html"],
             notes="Livery: red with a yellow band and cream lining, as carried by many Howrah, Ghaziabad and Erode locos. "
                   "Later units (from 22573) have the headlamp on the cab roof, as modelled. The road number 22717 is a real "
                   "WAP-4 number range; shed markings are not modelled."),

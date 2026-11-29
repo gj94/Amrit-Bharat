@@ -21,9 +21,10 @@ SPECS = {
         docs=dict(title="Suburban EMU driving motor coach (25 kV AC, 12 ft wide body)",
                   official=["Broad gauge 1,676 mm", "Wheel diameter 915-952 mm class (modelled 915 mm)"],
                   estimated=["Body length 20,726 mm and width 3,660 mm (the long-standing figures for 12 ft wide suburban stock; "
-                             "not confirmed against a published table in this session)", "Height 3,830 mm, floor 1,220 mm",
+                             "not confirmed against a published table; the IRFCA rolling-stock FAQ says only that BG EMU coaches are "
+                             "'slightly shorter' than the 70 ft / 21.3 m main-line stock, and quotes 66 ft)", "Height 3,830 mm, floor 1,220 mm",
                              "Bogie centres 14,630 mm", "Door, window and equipment layout, cab shape (from photographs)"],
-                  sources=["https://en.wikipedia.org/wiki/Mumbai_Suburban_Railway"],
+                  sources=["https://en.wikipedia.org/wiki/Mumbai_Suburban_Railway", "https://www.irfca.org/faq/faq-stock.html"],
                   notes="Livery: white with purple bands and a yellow cab front, after the current Mumbai suburban scheme. "
                         "Three open doorways per side with centre poles, transverse benches, stanchions and hanging grab handles. "
                         "The bogies reuse the coach bogie from this repository rather than a dedicated EMU motor bogie.")),
