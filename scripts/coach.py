@@ -583,12 +583,13 @@ class Coach:
                 mb.tube("AB_Steel", [(s * 0.95, y0 + e * 0.002, 1.6), (s * 0.95, y0 + e * 0.07, 1.65), (s * 0.95, y0 + e * 0.07, 3.0), (s * 0.95, y0 + e * 0.002, 3.05)], 0.014, seg=8)
         # roof: rain gutters, ventilators, end caps
         for s in (1, -1):
-            mb.rbox("AB_Orange", (s * (W - 0.03), s * (W + 0.025)), (-HALF, HALF), (ZCANT + 0.01, ZCANT + 0.05), r=0.008, seg=1)
-        for i in range(10):
+            mb.rbox(self.gutter_m, (s * (W - 0.03), s * (W + 0.025)), (-HALF, HALF), (ZCANT + 0.01, ZCANT + 0.05), r=0.008, seg=1)
+        self.roof_extra()
+        for i in range(10 if self.roof_vents else 0):
             y = Y0_BAYS + PITCH * (i + 0.5)
             # mushroom roof ventilator
             mb.cyl("AB_RoofDark", (0, y, ZTOP - 0.02), (0, y, ZTOP + 0.08), 0.12, seg=16)
-            mb.lathe("AB_Orange", (0, y, ZTOP + 0.08), (0, 0, 1),
+            mb.lathe(self.gutter_m, (0, y, ZTOP + 0.08), (0, 0, 1),
                      [(0.0, 0.0), (0.0, 0.24), (0.03, 0.24), (0.06, 0.18), (0.075, 0.0)], seg=24, closed=False)
         # door handrails and steps
         for s, yc, w, zt, kind in self.doors:
@@ -669,13 +670,25 @@ class Coach:
                 self.ext.cyl("AB_Yellow", c + Vector((s * 0.005, 0, 0)), c + Vector((s * 0.006, 0, 0)), 0.04, seg=16)
 
     # ------------------------------------------------------------ build
-    def build(self):
+    # hooks used by the livery / AC variants in coachvar.py
+    roof_vents = True
+    gutter_m = "AB_Orange"
+    stripe_m = "AB_Orange"
+    door_m = "AB_Orange"
+
+    def layout(self):
         if self.kind == "SLRD":
             self.slrd_layout()
         else:
             self.vestibule_end(1)
             self.vestibule_end(-1)
             self.bays(self.kind)
+
+    def roof_extra(self):
+        pass
+
+    def build(self):
+        self.layout()
         for e in (1, -1):
             self.cut.box("AB_Black", (-0.45, 0.45), sorted((e * (HALF - T - 0.1), e * (HALF + 0.1))), (ZF + 0.02, ZF + 2.02))
         self.interior_common()
@@ -752,7 +765,7 @@ class Coach:
             zc = ZF + 0.025 + h / 2
             outer = rrect(w - 0.012, h, 0.045, 5, yc, zc)
             win = rrect(w - 0.2, 0.62, 0.05, 5, yc, 2.62)
-            mb.frame("AB_Orange", outer, _resample(win, len(outer)), P, xi, xo)   # doors are orange all over
+            mb.frame(self.door_m, outer, _resample(win, len(outer)), P, xi, xo)   # doors are orange all over
             mb.face("AB_Glass", [(s * (W - 0.024), y, z) for y, z in win])
             # pressed panel line and kick plate
             mb.rbox("AB_SteelDark", sorted((xo, xo + s * 0.004)), (yc - w / 2 + 0.05, yc + w / 2 - 0.05), (ZF + 0.05, ZF + 0.28), r=0.003, seg=1)
@@ -773,7 +786,7 @@ class Coach:
         ya, yb = yc - w / 2 - 0.05, yc + w / 2 + 0.05
         fm = {('+x' if s > 0 else '-x'): "AB_CoachGrey", ('-x' if s > 0 else '+x'): "AB_WallGrey"}
         mb.box("AB_SteelDark", xr, (ya, yb), (ZF - 0.01, STRIPE[0]), fm=fm)
-        mb.box("AB_SteelDark", xr, (ya, yb), (STRIPE[0], STRIPE[1]), fm={**fm, ('+x' if s > 0 else '-x'): "AB_Orange"})
+        mb.box("AB_SteelDark", xr, (ya, yb), (STRIPE[0], STRIPE[1]), fm={**fm, ('+x' if s > 0 else '-x'): self.stripe_m})
         mb.box("AB_SteelDark", xr, (ya, yb), (STRIPE[1], zt + 0.04), fm=fm)
         for k in range(6):
             y = ya + 0.1 + k * (yb - ya - 0.2) / 5

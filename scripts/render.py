@@ -293,6 +293,9 @@ def setup(fast=False):
     return co
 
 
+EXTRA_SPOTS = []          # extra interior light positions (set by build_stock.py per shot)
+
+
 def interior_lights(cam_x):
     """Area lights standing in for the ceiling LED strips (render only)."""
     key = min((k for k in X if k != "RAKE"), key=lambda k: abs(X[k] - cam_x))
@@ -304,7 +307,7 @@ def interior_lights(cam_x):
     else:
         spots = [(x + 0.68, y * 0.87, 3.9) for y in range(-12, 13, 2)] + [(x - 1.1, y * 0.87, 3.6) for y in range(-10, 11, 2)]
         size = (0.15, 1.4)
-    for p in spots:
+    for p in spots + EXTRA_SPOTS:
         ld = bpy.data.lights.new("il", 'AREA')
         ld.shape = 'RECTANGLE'
         ld.size, ld.size_y = size
@@ -332,7 +335,14 @@ def shot(co, name, loc, target, lens, inside=False, hide_masters=False):
     sc.view_settings.exposure = -1.9
     lights = interior_lights(loc[0]) if inside else []
     sc.render.filepath = os.path.join(OUT, name + ".png")
-    bpy.ops.render.render(write_still=True)
+    for attempt in range(4):
+        try:                       # the output file is sometimes briefly locked (sync / antivirus)
+            bpy.ops.render.render(write_still=True)
+            break
+        except RuntimeError as err:
+            print("render retry", name, attempt, err)
+            import time
+            time.sleep(5)
     for o in lights:
         bpy.data.objects.remove(o, do_unlink=True)
     print("rendered", name)
@@ -392,4 +402,5 @@ def main():
         shot(co, name, **kw)
 
 
-main()
+if __name__ == "__main__":
+    main()
