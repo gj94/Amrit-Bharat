@@ -8,6 +8,7 @@ from ablib import (MB, UVQuads, coll, empty, set_parent, boolean_diff, assign_ma
                    side_text, front_text, rrect, plane_x, plane_y)
 import stocklib as sl
 import bogielib as bl
+import interiors as ints
 import bogies
 import coach
 
@@ -55,6 +56,15 @@ SPECS = {
                   notes="Livery after South Central Railway DEMUs as photographed: dark blue with red bands at the cant rail and the bottom, a cream stripe and a yellow lower cab front; DEMU schemes vary widely. Engine room behind the cab with "
                         "louvred sides, roof radiator fans and exhaust; passenger saloon behind it.")),
 }
+
+
+def extra_shots(key, x):
+    sp = SPECS[key]
+    hl = sp["L"] / 2
+    if sp["engine"]:
+        a, b = sp["engine"]
+        return {"engine_room": dict(loc=(x + 1.2, a + 0.2, sp["ZF"] + 1.75), target=(x - 0.1, b - 1.0, sp["ZF"] + 0.8), lens=12, inside=True)}
+    return {"equipment": dict(loc=(x + 0.0, hl - 4.6, sp["ZF"] + 1.65), target=(x + 0.3, hl - 2.5, sp["ZF"] + 1.2), lens=14, inside=True)}
 
 
 class MUCar:
@@ -217,13 +227,30 @@ class MUCar:
         zf, top = sp["ZF"], sp["ROOF"] - T - 0.03
         inn.box("AB_Floor", (-hw + T, hw - T), (-hl + T, hl - 0.2), (zf - 0.05, zf))
         sl.cab_fittings(inn, col, 1, hl - 0.25, self.cab_back, zf, hw, top)
+        bl.cab_extras(inn, 1, hl - 0.25, self.cab_back, zf, hw, top, hw - 0.25)
         eng = sp["engine"]
         if eng:
             inn.box("AB_WallGrey", (-hw + T, hw - T), (eng[0] - 0.02, eng[0] + 0.02), (zf, top))
-            inn.rbox("AB_PaintGreen", (-0.8, 0.8), (eng[0] + 0.6, eng[1] - 1.0), (zf + 0.25, zf + 1.6), r=0.06, seg=2)
-            inn.rbox("AB_SteelDark", (-0.6, 0.6), (eng[1] - 1.0, eng[1] - 0.4), (zf + 0.3, zf + 1.3), r=0.08, seg=2)
+            ints.diesel_engine(inn, eng[0] + 0.4, eng[1] - 0.9, zf)
+            ints.radiator_room(inn, eng[1] - 1.1, eng[1] - 0.05, zf, top, sp["W"] - 0.3)
+            ints.control_board(inn, -(hw - T - 0.36), eng[0] + 0.3, eng[0] + 1.5, zf, 1)
             col.box("AB_Black", (-hw, hw), (eng[0] - 0.02, self.cab_back), (zf, top))
         y_hi = (eng[0] - 0.05) if eng else (self.cab_back - 0.05)
+        if not eng:
+            # high-tension / equipment compartment behind the cab: cubicles behind a mesh partition
+            yh = self.cab_back - 1.25
+            for sx in (1, -1):
+                inn.rbox("AB_EquipGrey", sorted((sx * 0.5, sx * (hw - T - 0.02))), (yh + 0.08, self.cab_back - 0.05), (zf, zf + 1.9), r=0.02)
+                inn.box("AB_Yellow", sorted((sx * 0.46, sx * 0.5)), (yh, yh + 0.04), (zf, zf + 1.95))
+                for j in range(1, 14):
+                    inn.tube("AB_Mesh", [(sx * 0.5, yh + 0.02, zf + j * 0.14), (sx * (hw - T - 0.02), yh + 0.02, zf + j * 0.14)], 0.004, seg=3, caps=False)
+                for j in range(1, 10):
+                    xx = sx * (0.5 + j * (hw - T - 0.52) / 10)
+                    inn.tube("AB_Mesh", [(xx, yh + 0.02, zf + 0.04), (xx, yh + 0.02, zf + 1.92)], 0.004, seg=3, caps=False)
+                ints.plate_y(inn, "25 kV  DANGER", sx * 0.95, yh - 0.004, zf + 1.6, -1, size=0.05, m="AB_Red", tm="AB_White")
+            col.box("AB_Black", (0.5, hw), (yh, self.cab_back), (zf, zf + 1.95))
+            col.box("AB_Black", (-hw, -0.5), (yh, self.cab_back), (zf, zf + 1.95))
+            y_hi = yh - 0.05
         edges = [-hl + 0.35] + [v for a, b in spans if b < y_hi for v in (a, b)] + [y_hi]
         hx = hw - T
         for a, b in zip(edges[0::2], edges[1::2]):
@@ -238,6 +265,17 @@ class MUCar:
                         inn.rbox("AB_SteelDark", sorted((s * (hx - 1.26), s * (hx - 1.32))), sorted((y0 + f * 0.05, y0 + f * 0.4)), (zf, zf + 0.38), r=0.006, seg=1)
                     inn.cyl("AB_Steel", (s * (hx - 1.34), yc, zf), (s * (hx - 1.34), yc, top - 0.25), 0.018, seg=10)
                     col.box("AB_Black", sorted((s * hx, s * (hx - 1.34))), (yc - 0.55, yc + 0.55), (zf, zf + 0.95))
+        # stainless luggage racks along both sides, partitions beside the doorways, passenger display
+        for a, b in zip(edges[0::2], edges[1::2]):
+            for sx in (1, -1):
+                ints.grab_rack(inn, sx, hx, a + 0.15, b - 0.15, zf + 1.85)
+                for yy in (a + 0.03, b - 0.03):
+                    if abs(yy - edges[0]) < 0.1 or abs(yy - edges[-1]) < 0.1:
+                        continue
+                    inn.tube("AB_Stainless", [(sx * hx, yy, zf + 1.1), (sx * (hx - 0.5), yy, zf + 1.1), (sx * (hx - 0.5), yy, zf)], 0.016, seg=6)
+                    inn.box("AB_Stainless", sorted((sx * (hx - 0.48), sx * (hx - 0.02))), (yy - 0.006, yy + 0.006), (zf + 0.2, zf + 1.05))
+        inn.rbox("AB_Black", (-0.4, 0.4), (y_hi - 0.06, y_hi - 0.02), (top - 0.42, top - 0.26), r=0.01)
+        inn.box("AB_LED", (-0.37, 0.37), (y_hi - 0.062, y_hi - 0.06), (top - 0.4, top - 0.28))
         # ceiling: grab rails with hanging handles, fans, light strips
         for x in (-0.5, 0.5):
             inn.tube("AB_Steel", [(x, -hl + 0.5, top - 0.28), (x, y_hi - 0.2, top - 0.28)], 0.016, seg=8)
@@ -316,5 +354,6 @@ def materials():
 
 def build(key, parent_coll):
     bl.extra_materials()
+    ints.materials()
     materials()
     return MUCar(SPECS[key], parent_coll).build()

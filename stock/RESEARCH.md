@@ -198,3 +198,24 @@ https://ijmer.com/papers/Vol4_Issue4/Version-1/A044010114.pdf
   above the lower red; grey roof with ventilators; shuttered windows.
 - **Mumbai EMU:** white/cream body with a violet lower band; raked cab; open doorways; windows with
   bars/shutters; four-digit/five-digit unit number beside the cab door.
+
+## Flexicoil Mark-I bogie handbook (official)
+
+CAMTECH "Maintenance handbook on Flexicoil bogies Mark-I", CAMTECH/2002/E/Bogie/1.0, May 2002
+(RDSO site copy read through the Wayback Machine):
+https://web.archive.org/web/20231214144702/https://rdso.indianrailways.gov.in/works/uploads/File/Maintenance%20handbook%20on%20Flexicoil%20Bogies%20Mark-I(1).pdf
+- Fitted to all WAP-1 and WAP-4 locomotives; three traction motors per bogie.
+- Bogie frame and bolster are steel castings of box-type construction; the cast "H" type bolster
+  sits on the frame at four corners on pairs of helical springs in spring pockets of the main
+  longitudinal members; the frame rests on further springs on top of the axle boxes; the bolster
+  is located by upright pedestals; lateral stops on bolster and frame; centre pivot in a bolster bowl.
+- Figure 1.1 (the same general arrangement as in the IJMER paper): journal centres 2,197 mm.
+- No whole-locomotive dimensions, so the WAP-4 bogie centres remain an estimate.
+
+## Still not found
+
+- WAP-4 bogie centre distance (estimated 10,400 mm).
+- WDP-4 / WDP-4B general arrangement (pivot centres derived from the WDP-4D drawing).
+- A dimensioned drawing of the 12 ft wide suburban EMU body.
+- The South Eastern Railway "main parameters of diesel locomotives" table would not load
+  (connection timed out in two browsers); its WDP-4 figures are quoted from a search summary.

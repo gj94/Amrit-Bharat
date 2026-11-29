@@ -10,6 +10,7 @@ from mathutils import Vector
 import ablib
 from ablib import MB, coll, empty, rrect, plane_x, side_text, front_text, _mk
 import coach
+import interiors as ints
 from coach import W, WI, T, ZB, ZF, ZCANT, ZTOP, HALF, PITCH, Y0_BAYS, WIN_Z, roof_inner
 
 LHB = ["Body length 23,540 mm", "Length over couplers 24,000 mm", "Width 3,240 mm", "Height 4,039 mm",
@@ -20,7 +21,7 @@ EST = ["Window size and spacing", "Door, toilet and equipment positions", "Inter
 
 V = {
     "TEJAS_CC": dict(lay="CC", label="AC CHAIR CAR", label_hi="वातानुकूलित कुर्सी यान", code="C1", train="TEJAS EXPRESS", train_hi="तेजस एक्सप्रेस",
-                     body="AB_TejasWrap", roof="AB_PaintGrey", bands=[], door="AB_TejasWrap", text="AB_PaintMaroon", seat="#C9772A",
+                     body="AB_TejasWrap", roof="AB_PaintGrey", bands=[], door="AB_TejasWrap", text="AB_PaintMaroon", seat="#1F4FA0",
                      frame="AB_Black", logo=("TEJAS", "AB_TejasGold"),
                      title="Tejas Express LHB AC chair car", notes="Livery after the Tejas vinyl wrap as photographed: yellow-orange all over "
                      "with fine wavy orange lines (a tiling texture; the sunburst and paisley motifs of the real wrap are not reproduced), "
@@ -45,7 +46,7 @@ V = {
                          "roof ventilators; cushioned seats and luggage racks."),
     "VISTADOME": dict(lay="VISTA", label="VISTADOME", label_hi="विस्टाडोम", code="EV1", train="VISTADOME", train_hi="विस्टाडोम",
                       body="AB_VistaBlue", roof="AB_PaintGrey", bands=[(1.12, 1.4, "AB_TejasYellow")], door="AB_VistaBlue", text="AB_PaintWhite",
-                      seat="#2F4F7A", frame="AB_Black",
+                      seat="#C2241E", frame="AB_Black",
                       title="LHB Vistadome coach", notes="Wide tall windows, glass roof panels and a glazed observation end; 44 seats in a 2+2 "
                       "layout. Livery: blue with a yellow lower band, after the South Western Railway coaches photographed."),
     "PANTRY": dict(lay="PANTRY", label="AC HOT BUFFET CAR", label_hi="वातानुकूलित रसोई यान", code="PC", train="RAJDHANI EXPRESS", train_hi="राजधानी एक्सप्रेस",
@@ -69,6 +70,7 @@ SPECS = V
 
 
 def materials(lv):
+    ints.materials()
     _mk("AB_TejasYellow", "#E8A318", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
     _mk("AB_TejasOrange", "#D8541A", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
     _mk("AB_WinBand", "#2E3033", rough=0.42, coat=0.15, tex="paint", nrm="paint_n")
@@ -83,6 +85,23 @@ def materials(lv):
     _mk("AB_Seat", lv["seat"], rough=0.6, tex="leather")
     _mk("AB_BerthSeam", "#15171A", rough=0.7)
     _mk("AB_Carpet", "#3B4654", rough=0.9, tex="leather")
+
+
+def extra_shots(key, x):
+    lay = V[key]["lay"]
+    out = {}
+    if lay in ("CC", "3A", "GS", "VISTA"):
+        out["vestibule"] = dict(loc=(x + 0.0, 11.25, 3.0), target=(x, 9.5, 2.0), lens=14, inside=True)
+    if lay == "3A":
+        out["bay"] = dict(loc=(x + 0.75, 0.87, 2.9), target=(x - 1.6, 0.87, 2.25), lens=14, inside=True)
+    if lay == "EOG":
+        out["guard"] = dict(loc=(x + 0.3, -8.0, 2.95), target=(x - 0.2, -11.5, 2.2), lens=14, inside=True)
+        out["luggage"] = dict(loc=(x + 0.9, -2.4, 2.95), target=(x - 0.4, -7.6, 2.0), lens=14, inside=True)
+    if lay == "PANTRY":
+        out["corridor"] = dict(loc=(x + 1.12, 9.0, 2.95), target=(x + 1.05, -9.0, 2.3), lens=14, inside=True)
+    if lay == "VISTA":
+        out["lounge"] = dict(loc=(x + 0.0, -7.6, 2.95), target=(x, -11.5, 2.3), lens=14, inside=True)
+    return out
 
 
 class Variant(coach.Coach):
@@ -147,6 +166,9 @@ class Variant(coach.Coach):
         self.inn.frame("AB_WallGrey", rrect(w + 0.1, h + 0.1, 0.14, 6, yc, zc), rrect(w - 0.03, h - 0.03, 0.09, 6, yc, zc), P, s * (WI - 0.014), s * WI)
         self.glass.face("AB_GlassTint", [(s * (W - 0.012), y, z) for y, z in hole])
         self.glass.face("AB_Glass", [(s * (WI + 0.006), y, z) for y, z in hole])
+        if self.lv["lay"] in ("CC", "3A"):
+            self.inn.box("AB_BlindBlue" if self.lv["lay"] == "CC" else "AB_Linen", sorted((s * (WI - 0.02), s * (WI - 0.012))),
+                         (yc - w / 2 + 0.02, yc + w / 2 - 0.02), (z1 - 0.26, z1 - 0.02))
         # roller blind housing
         self.inn.rbox("AB_WallGrey", sorted((s * (WI - 0.045), s * WI)), (yc - w / 2 - 0.03, yc + w / 2 + 0.03), (z1 + 0.04, z1 + 0.1), r=0.012, seg=1)
 
@@ -186,6 +208,9 @@ class Variant(coach.Coach):
             self.window(-1, yc, 1.2, 2.2, 2.92, kind="sealed")
             self.window(1, yc, 1.2, 2.2, 2.92, kind="sealed")
             self.sleeper_bay(y0, y1, yc, first=i * 8 + 1)
+            for ya_, yb_ in ((y0 + 0.025, y0 + 0.645), (y1 - 0.645, y1 - 0.025)):
+                ints.bedding(self.inn, -WI + 0.06, 0.3, ya_, yb_, ZF + 1.93)
+                self.inn.rbox("AB_Lamp", (-WI + 0.03, -WI + 0.06), (ya_ + 0.2, ya_ + 0.32), (ZF + 1.2, ZF + 1.26), r=0.006, seg=1)
             self.night_lamp(-0.15, yc)
             self.snack_table(-WI + 0.005, -1.22, yc, ZF + 0.74)
             # curtain rail with a gathered curtain at each bay opening
@@ -222,6 +247,16 @@ class Variant(coach.Coach):
             mb.rbox("AB_Console", (x + dx - 0.02, x + dx + 0.02), sorted((y - face * 0.2, y + face * 0.2)), (ZF + 0.56, ZF + 0.6), r=0.012, seg=1)
         # fold-down tray on the seat back (for the passenger behind)
         mb.rbox("AB_WallGrey", (x - 0.16, x + 0.16), sorted((yb - face * (rec * 0.6 + 0.1), yb - face * (rec * 0.6 + 0.12))), (ZF + 0.66, ZF + 0.9), r=0.008, seg=1)
+        if self.lv["lay"] == "CC":
+            # lumbar inset on the front of the backrest, entertainment screen and magazine net on its back
+            for za, zb_ in ((0.52, 0.72), (0.72, 0.95)):
+                ya_ = yb - face * rec * (za - 0.4) / 0.82 + face * 0.006
+                yb2 = yb - face * rec * (zb_ - 0.4) / 0.82 + face * 0.006
+                mb.face("AB_SeatInset", [(x - 0.09, ya_, ZF + za), (x + 0.09, ya_, ZF + za), (x + 0.09, yb2, ZF + zb_), (x - 0.09, yb2, ZF + zb_)])
+            ys_ = yb - face * (0.1 + rec * 0.8)
+            mb.rbox("AB_WallGrey", (x - 0.15, x + 0.15), sorted((ys_, ys_ - face * 0.035)), (ZF + 0.94, ZF + 1.17), r=0.012, seg=1)
+            mb.box("AB_Tv", (x - 0.12, x + 0.12), sorted((ys_ - face * 0.035, ys_ - face * 0.037)), (ZF + 0.97, ZF + 1.14))
+            mb.box("AB_Black", (x - 0.14, x + 0.14), sorted((yb - face * 0.105, yb - face * 0.115)), (ZF + 0.46, ZF + 0.62))
 
     def saloon(self, rows, pitch, left, right, vista=False):
         """Open saloon with rows of reclining seats, overhead racks and sealed windows."""
@@ -256,11 +291,33 @@ class Variant(coach.Coach):
                     self.inn.tube("AB_Steel", [(s * (WI - 0.5), k, ZF + 1.9), (s * (WI - 0.02), k, ZF + 2.15)], 0.008, seg=5)
                     k += 1.2
             self.ac_ceiling(ya, yb)
+            for e in (1, -1):
+                ints.glass_door(self.inn, self.glass, e * 9.1 - e * 0.04, -0.45, 0.45, ZF, ZF + 2.03)
+                for sx in (1, -1):         # reading-light / call-button strip under each rack
+                    self.inn.box("AB_WallGrey", sorted((sx * (WI - 0.5), sx * (WI - 0.2))), (ya + 0.2, yb - 0.2), (ZF + 1.82, ZF + 1.85))
             for e in (1, -1):       # bulkhead display at each end of the saloon
                 yy = e * (-Y0_BAYS + 0.37)
                 self.inn.rbox("AB_Black", (-0.4, 0.4), sorted((yy, yy - e * 0.03)), (ZF + 2.05, ZF + 2.25), r=0.01)
                 self.inn.box("AB_LED", (-0.37, 0.37), sorted((yy - e * 0.03, yy - e * 0.032)), (ZF + 2.08, ZF + 2.22))
         else:
+            # entrance end: luggage rack and mini pantry; overhead displays; lounge rail
+            mb_ = self.inn
+            for z in (0.45, 0.95, 1.45):
+                mb_.rbox("AB_Stainless", (-WI + 0.02, -WI + 0.62), (6.5, 8.5), (ZF + z, ZF + z + 0.03), r=0.008, seg=1)
+            for yy in (6.5, 7.5, 8.5):
+                mb_.tube("AB_Stainless", [(-WI + 0.6, yy, ZF), (-WI + 0.6, yy, ZF + 1.5)], 0.014, seg=6)
+            mb_.rbox("AB_Stainless", (WI - 0.62, WI - 0.02), (6.5, 8.5), (ZF, ZF + 0.9), r=0.01, seg=1)
+            mb_.rbox("AB_Stainless", (WI - 0.6, WI - 0.02), (6.55, 7.25), (ZF + 0.9, ZF + 1.75), r=0.01, seg=1)      # fridge
+            mb_.rbox("AB_Black", (WI - 0.55, WI - 0.05), (7.45, 7.95), (ZF + 0.9, ZF + 1.2), r=0.015)                # oven
+            mb_.rbox("AB_Black", (WI - 0.4, WI - 0.1), (8.1, 8.4), (ZF + 0.9, ZF + 1.3), r=0.02)                   # coffee machine
+            self.col.box("AB_Black", (WI - 0.62, WI), (6.5, 8.5), (ZF, ZF + 0.9))
+            for yy in (5.9, 1.0, -3.9):
+                for sx in (-0.75, 0.75):
+                    ints.tv(mb_, sx, yy, ZF + 2.05, -1, w=0.6)
+            mb_.tube("AB_Stainless", [(-WI + 0.1, -HALF + 0.3, ZF + 1.0), (-0.5, -HALF + 0.3, ZF + 1.0)], 0.018, seg=8)
+            mb_.tube("AB_Stainless", [(0.5, -HALF + 0.3, ZF + 1.0), (WI - 0.1, -HALF + 0.3, ZF + 1.0)], 0.018, seg=8)
+            for sx in (-WI + 0.1, -0.5, 0.5, WI - 0.1):
+                mb_.cyl("AB_Stainless", (sx, -HALF + 0.3, ZF), (sx, -HALF + 0.3, ZF + 1.0), 0.016, seg=8)
             # glass roof panels between ribs, and a fully glazed observation end with a lounge
             for i in range(n_win):
                 yc = ya + (i + 0.5) * wp
@@ -320,6 +377,27 @@ class Variant(coach.Coach):
             mb.rbox("AB_Steel", (xk - 0.62, xk - 0.03), (a, b), (ZF, ZF + 1.95), r=0.01, seg=1)
             mb.box("AB_Black", (xk - 0.622, xk - 0.62), ((a + b) / 2, (a + b) / 2 + 0.004), (ZF + 0.05, ZF + 1.9))
         self.col.box("AB_Black", (-WI, -WI + 0.74), (-9.3, 9.3), (ZF, ZF + 0.9))
+        for k in range(12):
+            y = -9.0 + k * 1.52
+            mb.box("AB_SteelDark", (-WI + 0.001, -WI + 0.004), (y - 0.004, y + 0.004), (ZF + 0.9, ZF + 1.65))      # stainless wall panel joints
+            if k % 3 == 2:      # pots on the burners under an extraction canopy
+                for j in range(2):
+                    mb.cyl("AB_Stainless", (-WI + 0.25 + j * 0.25, y + 0.6, ZF + 0.92), (-WI + 0.25 + j * 0.25, y + 0.6, ZF + 1.08), 0.1, seg=16)
+                mb.rbox("AB_Stainless", (-WI + 0.02, -WI + 0.76), (y + 0.1, y + 1.1), (ZF + 1.5, ZF + 1.64), r=0.02)
+            if k % 3 == 1:      # water boiler beside the sink
+                mb.cyl("AB_Stainless", (-WI + 0.2, y + 1.25, ZF + 0.9), (-WI + 0.2, y + 1.25, ZF + 1.4), 0.12, seg=16)
+        for yy in (-9.1, -8.45, 8.45, 9.1):
+            ints.crate_stack(mb, 0.36, yy, ZF, n=5)
+        for yy in (-4.6, 2.6):   # serving hatches in the corridor partition, menu board
+            mb.frame("AB_Stainless", rrect(1.0, 0.6, 0.03, 3, yy, ZF + 1.25), rrect(0.9, 0.5, 0.02, 3, yy, ZF + 1.25), plane_x(0), xk + 0.02, xk + 0.035)
+            mb.box("AB_SteelDark", (xk + 0.02, xk + 0.022), (yy - 0.45, yy + 0.45), (ZF + 1.0, ZF + 1.5))
+            mb.rbox("AB_Stainless", (xk + 0.02, xk + 0.2), (yy - 0.5, yy + 0.5), (ZF + 0.95, ZF + 0.98), r=0.006, seg=1)
+        mb.box("AB_PaintNavy", (xk + 0.02, xk + 0.024), (-0.9, 0.7), (ZF + 1.1, ZF + 1.9))
+        ints.plate_x(mb, "MENU", xk + 0.024, -0.1, ZF + 1.8, 1, size=0.08, m="AB_PaintNavy", tm="AB_White")
+        for r_ in range(8):
+            mb.box("AB_White", (xk + 0.024, xk + 0.026), (-0.75, -0.75 + 0.6 + 0.08 * ((r_ * 5) % 7)), (ZF + 1.66 - r_ * 0.07, ZF + 1.685 - r_ * 0.07))
+        for yy in (-9.45, 9.45):
+            mb.cyl("AB_Red", (WI - 0.14, yy, ZF + 0.3), (WI - 0.14, yy, ZF + 0.75), 0.065, seg=12)
         self.inn.box("AB_FloorAisle", (-WI + 0.74, xk - 0.02), (-9.5, 9.5), (ZF, ZF + 0.003))
         self.lamp_strip(-0.3, -9.4, 9.4, w=0.1)
         self.lamp_strip(1.15, -9.4, 9.4, w=0.08)
@@ -335,11 +413,7 @@ class Variant(coach.Coach):
         self.cross_wall(-7.6, -WI, WI, [(-0.4, 0.4, ZF + 1.95)], m="AB_WallGrey")
         # generator room: two DG sets, louvred body sides, roof radiator fans and exhausts
         for yg in (0.9, 5.6):
-            mb.rbox("AB_PaintGreen" if "AB_PaintGreen" in ablib.MATS else "AB_SteelDark", (-0.75, 0.75), (yg - 1.3, yg + 1.3), (ZF + 0.25, ZF + 1.45), r=0.05, seg=2)
-            mb.rbox("AB_SteelDark", (-0.6, 0.6), (yg - 1.75, yg - 1.3), (ZF + 0.3, ZF + 1.2), r=0.08, seg=2)
-            mb.rbox("AB_Under", (-0.9, 0.9), (yg - 1.9, yg + 1.45), (ZF, ZF + 0.25), r=0.02)
-            mb.cyl("AB_SteelDark", (0.3, yg + 0.6, ZF + 1.45), (0.3, yg + 0.6, roof_inner(0.3)), 0.09, seg=12)
-            self.col.box("AB_Black", (-0.9, 0.9), (yg - 1.9, yg + 1.45), (ZF, ZF + 1.45))
+            ints.dg_set(mb, self.col, yg, ZF, roof_inner(0.0), e=1 if yg < 3 else -1)
             for s in (1, -1):
                 for dy in (-0.8, 0.8):
                     self.louvre_panel(s, yg + dy, 1.35, 2.35, 1.5)
@@ -347,9 +421,16 @@ class Variant(coach.Coach):
                 self.roof_fan(0.0, yg + dy, 0.55)
             ext.cyl("AB_Under", (0.3, yg + 1.5, ZTOP - 0.1), (0.3, yg + 1.5, ZTOP + 0.22), 0.1, seg=14)
         mb.rbox("AB_WallGrey", (-WI + 0.02, -WI + 0.5), (-1.7, 8.3), (ZF, ZF + 0.02), r=0.004, seg=1)
-        mb.rbox("AB_SteelDark", (WI - 0.45, WI - 0.02), (2.6, 3.9), (ZF, ZF + 1.9), r=0.02)       # control panel
-        for k in range(3):
-            mb.box("AB_Screen", (WI - 0.452, WI - 0.45), (2.75 + k * 0.38, 3.0 + k * 0.38), (ZF + 1.3, ZF + 1.55))
+        ints.control_board(mb, WI - 0.36, 2.55, 3.95, ZF, -1)
+        mb.rbox("AB_EquipGrey", (-WI + 0.02, -WI + 0.45), (2.7, 3.8), (ZF, ZF + 1.1), r=0.03)                 # fuel day tank
+        mb.tube("AB_Copper", [(-WI + 0.25, 2.7, ZF + 0.9), (-WI + 0.25, 2.4, ZF + 0.9), (-0.5, 2.3, ZF + 0.6)], 0.02, seg=6)
+        ints.plate_x(mb, "HSD", -WI + 0.452, 3.25, ZF + 0.8, 1)
+        # guard's compartment: hand brake wheel, brake pipe gauge, emergency valve
+        yg_ = -(HALF - T) + 0.06
+        mb.lathe("AB_Red", (0.9, yg_ + 0.08, ZF + 1.1), (0, 1, 0), [(0.0, 0.2), (0.03, 0.2), (0.03, 0.23), (0.0, 0.23)], seg=22)
+        mb.cyl("AB_SteelDark", (0.9, yg_, ZF + 1.1), (0.9, yg_ + 0.1, ZF + 1.1), 0.03, seg=10)
+        ints.meter(mb, -0.9, yg_, ZF + 1.5, 1, r=0.08)
+        mb.tube("AB_Red", [(-1.2, yg_ + 0.04, ZF + 1.35), (-1.2, yg_ + 0.04, ZF + 1.1), (-1.1, yg_ + 0.1, ZF + 1.05)], 0.014, seg=6)
         self.lamp_strip(0.0, -1.8, 8.4, w=0.1)
         # luggage room with sliding doors, then the guard's compartment at the far end
         for s in (1, -1):

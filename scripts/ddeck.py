@@ -9,6 +9,7 @@ from ablib import (MB, UVQuads, coll, empty, boolean_diff, assign_materials, smo
                    side_text, rrect, plane_x, plane_y, _mk)
 import stocklib as sl
 import bogies
+import interiors as ints
 
 L, HL, W, HW, T = 23.54, 11.77, 3.05, 1.525, 0.045
 ZB, ZW, ZC, ZT = 1.12, 0.42, 3.72, 4.366          # end underside, well underside, cant rail, roof top
@@ -25,6 +26,11 @@ SPECS = {"DOUBLEDECKER": dict(docs=dict(
     notes="Livery after photographs of the Double Decker Express: yellow with a red band between the window rows that opens through a chevron into red end sections. Two decks of 3+2 seats between "
           "the bogies with stairs at each end, single-level end sections with the doors. IRFCA notes the overall height is only "
           "about 4.5 inches more than a normal coach."), cam=(0.2, 5.2, -9, 3.95))}
+
+
+def extra_shots(key, x):
+    return {"lower_deck": dict(loc=(x + 0.2, 5.0, ZF_LOW + 1.5), target=(x, -9.0, ZF_LOW + 1.0), lens=16, inside=True, light_z=ZF_UP - 0.12),
+            "stairs": dict(loc=(x + 0.95, 9.3, ZF_END + 1.6), target=(x - 0.3, 5.0, ZF_END + 1.1), lens=13, inside=True, light_z=ZC + 0.3)}
 
 
 class DoubleDecker:
@@ -129,8 +135,8 @@ class DoubleDecker:
         # floors, stairs, partitions
         hx = HW - T
         inn.box("AB_Carpet", (-hx, hx), (-WELL + 0.1, WELL - 0.1), (ZF_LOW - 0.04, ZF_LOW))
-        inn.box("AB_Floor", (-hx, hx), (-WELL - 1.3, WELL + 1.3), (ZF_UP - 0.08, ZF_UP))
-        col.box("AB_Black", (-hx, hx), (-WELL - 1.3, WELL + 1.3), (ZF_UP - 0.08, ZF_UP))
+        inn.box("AB_Floor", (-hx, hx), (-WELL - 0.3, WELL + 0.3), (ZF_UP - 0.08, ZF_UP))       # the upper deck stops where the stairs start
+        col.box("AB_Black", (-hx, hx), (-WELL - 0.3, WELL + 0.3), (ZF_UP - 0.08, ZF_UP))
         col.box("AB_Black", (-hx, hx), (-WELL, WELL), (ZW, ZF_LOW))
         for e in (1, -1):
             inn.box("AB_Floor", (-hx, hx), sorted((e * (WELL + 0.5), e * (HL - T))), (ZF_END - 0.05, ZF_END))
@@ -146,6 +152,32 @@ class DoubleDecker:
             inn.tube("AB_Steel", [(-0.05, e * (WELL + 1.9), ZF_END + 0.95), (-0.05, e * (WELL + 0.3), ZF_UP + 0.95)], 0.016, seg=8)
             inn.tube("AB_Steel", [(0.05, e * (WELL + 0.5), ZF_END + 0.95), (0.05, e * (WELL - 0.6), ZF_LOW + 0.95)], 0.016, seg=8)
             inn.box("AB_Wall", (-hx, hx), sorted((e * 9.6, e * 9.64)), (ZF_END + 2.0, ZC + 0.2))
+            # stairwell: glass balustrade along the upper-deck edge, divider between the two flights, chequer nosings
+            ye = e * (WELL + 0.3)
+            for xx in (0.06, hx - 0.03):
+                inn.cyl("AB_Stainless", (xx, ye, ZF_UP), (xx, ye, ZF_UP + 1.0), 0.018, seg=8)
+            inn.tube("AB_Stainless", [(0.06, ye, ZF_UP + 1.0), (hx - 0.03, ye, ZF_UP + 1.0)], 0.018, seg=8)
+            self.glass.face("AB_Glass", [(0.08, ye, ZF_UP + 0.08), (hx - 0.05, ye, ZF_UP + 0.08), (hx - 0.05, ye, ZF_UP + 0.94), (0.08, ye, ZF_UP + 0.94)])
+            inn.box("AB_Wall", (-0.03, 0.03), sorted((e * (WELL + 0.3), e * (WELL + 1.95))), (ZF_END, ZF_END + 1.0))
+            inn.tube("AB_Stainless", [(0.0, e * (WELL + 0.3), ZF_UP + 1.0), (0.0, e * (WELL + 1.95), ZF_END + 1.02)], 0.018, seg=8)
+            # toilet cubicle on one side of the end section, luggage shelves and a cupboard on the other
+            ya_, yb_ = sorted((e * 9.15, e * 10.4))
+            inn.box("AB_SMC", (-0.54, -0.5), (ya_, yb_), (ZF_END, ZF_END + 2.0))
+            inn.box("AB_SMC", (-hx, -0.5), (ya_ - 0.02, ya_ + 0.02) if e > 0 else (yb_ - 0.02, yb_ + 0.02), (ZF_END, ZF_END + 2.0))
+            yd_ = yb_ if e > 0 else ya_
+            inn.rbox("AB_SMC", (-hx + 0.02, -0.56), (yd_ - 0.017, yd_ + 0.017), (ZF_END + 0.01, ZF_END + 1.94), r=0.008)
+            inn.rbox("AB_Steel", (-0.7, -0.66), sorted((yd_, yd_ + e * 0.04)), (ZF_END + 0.9, ZF_END + 1.1), r=0.006, seg=1)
+            inn.box("AB_LEDRed", (-0.95, -0.75), sorted((yd_ + e * 0.018, yd_ + e * 0.02)), (ZF_END + 1.8, ZF_END + 1.84))
+            inn.lathe("AB_Ceramic", (-1.0, e * 9.7, ZF_END), (0, 0, 1), [(0.0, 0.0), (0.0, 0.15), (0.2, 0.13), (0.33, 0.19), (0.4, 0.21), (0.42, 0.19), (0.42, 0.0)], seg=18, closed=False)
+            inn.lathe("AB_Ceramic", (-hx + 0.2, e * 10.15, ZF_END + 0.72), (0, 0, 1), [(0.0, 0.0), (0.0, 0.05), (0.1, 0.14), (0.14, 0.18), (0.15, 0.18), (0.15, 0.0)], seg=16, closed=False)
+            inn.rbox("AB_Mirror", (-hx, -hx + 0.012), sorted((e * 9.95, e * 10.35)), (ZF_END + 1.05, ZF_END + 1.5), r=0.01)
+            col.box("AB_Black", (-hx, -0.5), (ya_, yb_), (ZF_END, ZF_END + 2.0))
+            for z in (0.4, 0.9, 1.4):
+                inn.rbox("AB_Stainless", (0.6, hx - 0.02), (ya_ + 0.05, yb_ - 0.45), (ZF_END + z, ZF_END + z + 0.03), r=0.008, seg=1)
+            inn.rbox("AB_WallGrey", (0.75, hx - 0.02), (yb_ - 0.4 if e > 0 else ya_, yb_ if e > 0 else ya_ + 0.4), (ZF_END, ZF_END + 1.9), r=0.01)
+            for dk, zf_ in ((0, ZF_LOW), (1, ZF_UP)):
+                for sx in (1, -1):       # overhead parcel shelf on each deck
+                    inn.rbox("AB_WallGrey", sorted((sx * (hx - 0.3), sx * (hx - 0.01))), sorted((e * 0.2, e * (WELL - 0.3))), (zf_ + 1.55, zf_ + 1.58), r=0.008, seg=1)
             for s in (1, -1):          # end saloon: a few seats beside the windows
                 for k in range(2):
                     self.seat(s * (hx - 0.3), e * (7.9 + k * 0.9), ZF_END, -e)
@@ -187,6 +219,7 @@ def build(key, parent_coll):
     _mk("AB_TejasOrange", "#E0641A", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
     _mk("AB_UdayRed", "#C8281E", rough=0.46, coat=0.12, tex="paint", nrm="paint_n")
     _mk("AB_BoardCream", "#E9E2C4", rough=0.5)
-    _mk("AB_Seat", "#7A2430", rough=0.6, tex="leather")
+    _mk("AB_Seat", "#2E8C6A", rough=0.6, tex="leather")
+    ints.materials()
     _mk("AB_Carpet", "#3B4654", rough=0.9, tex="leather")
     return DoubleDecker(parent_coll).build()

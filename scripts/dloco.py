@@ -11,6 +11,7 @@ from ablib import (MB, UVQuads, coll, empty, set_parent, boolean_diff, assign_ma
                    smooth_by_angle, side_text, front_text, rrect, plane_x, plane_y)
 import stocklib as sl
 import bogielib as bl
+import interiors as ints
 
 HTSC = (1.686, -0.397, -2.531)        # axle offsets from the truck rotation centre, outward positive (RDSO drawing)
 EMD_SRC = ["https://web.archive.org/web/20231108201920/https://rdso.indianrailways.gov.in/works/uploads/File/WDP4D%20(MP-Misc-316)%20(Rev-00)%20SEPT-2016%20(WDP4D%204500%20HP).pdf",
@@ -70,6 +71,20 @@ def emd(name, number, cls, cls_hi, shed, title, notes, variant, weight, speed):
                 letter="INDIAN RAILWAYS" if wide else "भारतीय रेल", letter_deva=not wide,
                 tank=("cyl", 2.6, 0.62), guard="plate", beam="AB_SkirtGrey",
                 docs=dict(title=title, notes=notes, sources=EMD_SRC, estimated=est, official=off))
+
+
+def extra_shots(key, x):
+    sp = SPECS[key]
+    zd = sp["deck"]
+    hood = max((c for c in sp["sections"] if c["k"] == "hood"), key=lambda c: c["y1"] - c["y0"])
+    ym = (hood["y0"] + hood["y1"]) / 2
+    out = {"engine": dict(loc=(x + 6.5, ym + 6.0, zd + 3.4), target=(x, ym - 0.5, zd + 0.9), lens=30,
+                          hide=("_hood", "_dbr", "_rad", "_Exterior", "_Decals", "_Weathering"))}
+    cab = next(c for c in sp["sections"] if c["k"] == "cab")
+    if cab["front"] == "flank":          # Alco cab: stand behind the assistant's seat, looking at the control stand
+        out["cab"] = dict(loc=(x + 0.75, cab["y0"] + 0.5, zd + 1.72), target=(x - 0.9, cab["y1"] - 0.3, zd + 0.95), lens=13, inside=True)
+        out["cab_panel"] = dict(loc=(x - 0.2, cab["y1"] - 0.35, zd + 1.6), target=(x + 0.1, cab["y0"], zd + 1.1), lens=14, inside=True)
+    return out
 
 
 SPECS = {
@@ -265,6 +280,12 @@ class DieselLoco:
         self.shells.append(o)
         hw, top, y0, y1 = sec["w"] / 2, sec["top"], sec["y0"], sec["y1"]
         ya, yb = y0 + 0.08, y1 - 0.08
+        if y1 - y0 > 6:                             # the engine and alternator inside the main hood
+            ints.diesel_engine(self.inn, y0 + 0.25, y1 - 0.25, zd)
+        elif sec.get("vlouvres"):                   # electrical cabinets in the dynamic-brake section
+            self.inn.rbox("AB_EquipGrey", (-0.75, 0.75), (y0 + 0.2, y1 - 0.2), (zd, zd + 1.5), r=0.03)
+            ints.plate_x(self.inn, "ECC", 0.752, (y0 + y1) / 2, zd + 1.3, 1)
+            ints.plate_x(self.inn, "ECC", -0.752, (y0 + y1) / 2, zd + 1.3, -1)
         if sec.get("grille"):                       # big intake grille just behind the cab
             gl = sec["grille"][0]
             for s in (1, -1):
@@ -347,6 +368,7 @@ class DieselLoco:
         hw, top, y0, y1 = sec["w"] / 2, sec["top"], sec["y0"], sec["y1"]
         L = y1 - y0
         fl = sec.get("flare")
+        ints.radiator_room(self.inn, y0, y1, zd, top, sec["w"])
         rear_free = not any(c["k"] == "cab" and c.get("rear") for c in sp["sections"])
         if fl:
             # EMD radiator: wider top overhanging the walkways, inclined intake grilles on both sides
@@ -517,7 +539,11 @@ class DieselLoco:
             ext.cyl("AB_Black", (x, ym, top + 0.06), (x, ym + e * 0.4, top + 0.08), 0.03, seg=10, r1=0.085)
             ext.cyl("AB_Black", (x, ym - e * 0.12, top + 0.06), (x, ym, top + 0.06), 0.045, seg=10)
         ext.cyl("AB_Steel", (0.9, ym - e * 0.5, top - 0.02), (0.9, ym - e * 0.5, top + 0.3), 0.008, seg=5)
-        sl.cab_fittings(self.inn, self.col, e, yf - e * (0.02 + (0.1 if rake else 0)), yb + e * 0.03, zd, hw, top - T, desk_w=hw - 0.5)
+        if sec["front"] == "flank":
+            ints.alco_cab(self.inn, self.col, e, yf, yb, zd, hw, top - T)
+        else:
+            sl.cab_fittings(self.inn, self.col, e, yf - e * (0.02 + (0.1 if rake else 0)), yb + e * 0.03, zd, hw, top - T, desk_w=hw - 0.5)
+            bl.cab_extras(self.inn, e, yf - e * (0.02 + (0.1 if rake else 0)), yb + e * 0.03, zd, hw, top - T, hw - 0.5)
 
     # ------------------------------------------------------------ deck, ends, underframe
     def deck_and_ends(self):
@@ -626,4 +652,5 @@ class DieselLoco:
 
 def build(name, parent_coll):
     bl.extra_materials()
+    ints.materials()
     return DieselLoco(SPECS[name], parent_coll).build()

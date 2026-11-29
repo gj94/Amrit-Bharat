@@ -9,7 +9,15 @@ from ablib import (MB, UVQuads, coll, empty, set_parent, boolean_diff, assign_ma
                    smooth_by_angle, side_text, front_text, rrect, plane_x, plane_y)
 import stocklib as sl
 import bogielib as bl
+import interiors as ints
 import bogies
+
+def extra_shots(key, x):
+    sp = SPECS[key]
+    cb, z = sp["cab_back"], sp["ZFL"]
+    return {"machine_room": dict(loc=(x + 1.2, cb - 0.25, z + 1.62), target=(x + 0.95, -cb, z + 1.2), lens=14, inside=True),
+            "cab_rear": dict(loc=(x + 0.3, -cb - 0.25, z + 1.55), target=(x - 0.2, -sp["L"] / 2 - 1.0, z + 0.85), lens=13, inside=True)}
+
 
 SPECS = {
     "WAP4": dict(
@@ -29,7 +37,7 @@ SPECS = {
         flutes=None,
         body="AB_LocoRed", roof="AB_PaintGrey", beam="AB_BufferRed",
         bands=[(1.2, 1.72, "AB_SkirtGrey"), (1.98, 2.3, "AB_LocoYellow")],
-        text_m="AB_LocoYellow", num_m="AB_LocoRed", num_z=2.14, num_size=0.26,
+        text_m="AB_LocoYellow", num_m="AB_LocoRed", num_z=2.14, num_size=0.3,
         front_style="wap4", pantos=[(4.6, 1), (-4.6, -1)], roof_kit="dbr",
         docs=dict(
             title="WAP-4 passenger electric locomotive (Co-Co, 25 kV AC)",
@@ -398,21 +406,10 @@ class ElecLoco:
         zfl, top = sp["ZFL"], sp["ROOF"] - self.T
         for e in (1, -1):
             sl.cab_fittings(self.inn, self.col, e, e * (hl - 0.08), e * sp["cab_back"], zfl, hw, top, desk_w=hw - 0.2)
+            bl.cab_extras(self.inn, e, e * (hl - 0.08), e * sp["cab_back"], zfl, hw, top, hw - 0.2)
         cb = sp["cab_back"]
         self.inn.box("AB_Floor", (-hw + 0.045, hw - 0.045), (-cb, cb), (zfl - 0.04, zfl))
-        n = max(2, int((2 * cb - 0.8) / 3.0))
-        for k in range(n):
-            a = -cb + 0.4 + k * (2 * cb - 0.8) / n
-            b = a + (2 * cb - 0.8) / n - 0.3
-            self.inn.rbox("AB_WallGrey", (-0.8, 0.8), (a, b), (zfl, zfl + 1.85), r=0.02)
-            self.col.box("AB_Black", (-0.8, 0.8), (a, b), (zfl, zfl + 1.85))
-            for s in (1, -1):
-                for j in range(int((b - a) / 0.72)):
-                    y = a + 0.08 + j * 0.72
-                    self.inn.rbox("AB_WallGrey", sorted((s * 0.8, s * 0.812)), (y, y + 0.62), (zfl + 0.08, zfl + 1.75), r=0.004)
-                    self.inn.rbox("AB_Steel", sorted((s * 0.812, s * 0.83)), (y + 0.52, y + 0.56), (zfl + 0.85, zfl + 1.1), r=0.006)
-        for x in (-1.15, 1.15):
-            self.inn.rbox("AB_Lamp", (x - 0.05, x + 0.05), (-cb + 0.3, cb - 0.3), (top - 0.3, top - 0.27), r=0.01)
+        ints.machine_room(self.inn, self.col, ints.WAP4_ROOM if sp["name"] == "WAP4" else ints.WAP5_ROOM, cb, zfl, hw, top)
         c = self.col
         c.box("AB_Black", (-hw, hw), (-hl, hl), (zfl - 0.1, zfl))
         c.box("AB_Black", (-hw, hw), (-hl, hl), (sp["ZC"] + 0.1, sp["ROOF"]))
@@ -452,4 +449,5 @@ class ElecLoco:
 
 def build(name, parent_coll):
     bl.extra_materials()
+    ints.materials()
     return ElecLoco(SPECS[name], parent_coll).build()

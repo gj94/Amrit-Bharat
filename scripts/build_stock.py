@@ -61,6 +61,44 @@ def hierarchy(root):
     return out
 
 
+INTERIOR = {
+    "WAP4": "Both cabs (desk with speed display, status display, gauges, brake valve handles, switch rows, seats, hand brake wheel, fan), "
+            "and the machine room between them: two side corridors round a central block of lettered equipment - BA panels, rectifier "
+            "blocks RSI-1/2, smoothing reactors, the transformer with tap changer behind mesh screens, MVRH and MVMT blowers, compressor "
+            "and Arno converter. Equipment order is representative.",
+    "WAP5": "Both cabs, and the machine room with side corridors round lettered cubicles: SB-1/2, traction converters SR-1/2, auxiliary "
+            "converter BUR, oil cooling unit, compressor and filter block. Equipment order is representative.",
+    "WDM3A": "Cab with an AAR-type control stand on the left (gauge panel, throttle, reverser and dynamic-brake handles), brake valve "
+             "pedestal, two seats, hand brake wheel, and the electrical control cabinet on the long-hood wall. Inside the hoods: a V-type "
+             "engine with main generator, turbocharger and exhaust, radiator cores, fan drive and compressor (hide the *_hood and *_rad "
+             "objects to see them; `renders/engine.png` is such a cutaway).",
+    "WDM3D": "As the WDM-3A: control-stand cab, electrical control cabinet, engine and generator in the hood, radiator compartment.",
+    "WDP4": "Desk-type cab (displays, gauges, brake handles, switch rows, seats), electrical cabinets in the dynamic-brake section, the "
+            "V-16 engine and alternator in the hood, radiator cores and compressor at the rear.",
+    "WDP4B": "As the WDP-4, with the wide cab.",
+    "WDP4D": "Both cabs with desk-type consoles, electrical cabinets, the V-16 engine and alternator in the hood, radiator compartment.",
+    "TEJAS_CC": "78 reclining seats 3+2 in blue with yellow lumbar insets, seat-back screens, fold-down trays and magazine nets, blue "
+                "window blinds, overhead racks with reading-light strips, lowered AC duct with diffusers and LED strips, glass sliding "
+                "doors at the saloon ends, displays on the bulkheads, vestibules with four toilets and wash basins.",
+    "HUMSAFAR_3A": "Ten bays of AC 3-tier berths with numbered plates, charging points, ladders, curtains, bedding on the upper berths, "
+                   "reading lamps, window blinds, AC duct; vestibules with four toilets and wash basins.",
+    "GARIBRATH_3A": "As the Humsafar coach: ten AC 3-tier bays with bedding, curtains and charging points, toilets and vestibules.",
+    "ANTYODAYA_GS": "Ten bays of cushioned bench seats with upper seat-berths, luggage racks, ceiling fans, charging points, toilets.",
+    "VISTADOME": "44 red seats 2+2 with white headrest covers under glass roof panels, overhead displays, a luggage rack and a mini "
+                 "pantry (fridge, oven, coffee machine) at the entrance end, and an observation lounge with a rail at the glazed end.",
+    "PANTRY": "Kitchen along one side: stainless counters, ovens, sinks with water boilers, burners with pots under extraction "
+              "canopies, overhead cupboards, fridges, stacked crates, serving hatches and a menu board on the corridor partition.",
+    "EOG": "Two diesel generator sets (engine, radiator, alternator, exhaust), a generator control board with meters and lamps, a fuel "
+           "day tank, the luggage room with shelves and sliding doors, and the guard's compartment with seat, desk, hand brake and gauge.",
+    "DOUBLEDECKER": "Two decks of 3+2 seats between the bogies, stairs up and down at each end with a glass balustrade, end sections "
+                    "with seats, a toilet cubicle, luggage shelves and a cupboard, parcel shelves on both decks.",
+    "EMU": "Driving cab, a high-tension equipment compartment behind it (cubicles behind a mesh screen), and the passenger saloon: "
+           "facing bench seats, stanchions, grab rails with hanging handles, stainless luggage racks, doorway screens, ceiling fans.",
+    "MEMU": "As the EMU: cab, equipment compartment, saloon with benches, racks, grab rails and fans.",
+    "DEMU": "Driving cab, an engine room behind it (engine and alternator, radiator, control board) and the passenger saloon.",
+}
+
+
 def write_readme(out, name, root, mod, key, kind, tris, L, H, objs):
     d = getattr(mod, "SPECS", {}).get(key, {}).get("docs")
     if not d:
@@ -77,7 +115,10 @@ def write_readme(out, name, root, mod, key, kind, tris, L, H, objs):
     lines += [f"- {x}" for x in d["official"]]
     lines += ["", "**Estimated (not found in a published table; taken from photographs or derived):**", ""]
     lines += [f"- {x}" for x in d["estimated"]]
-    lines += ["", "## Notes", "", d["notes"], "", "## Sources", ""]
+    lines += ["", "## Notes", "", d["notes"], ""]
+    if name in INTERIOR:
+        lines += ["## Interior", "", INTERIOR[name], ""]
+    lines += ["## Sources", ""]
     lines += [f"- {x}" for x in d["sources"]]
     lines += ["", "## Top-level nodes", "", "```"] + nodes + ["```", "",
               "Doors have their origin on the hinge; bogies are pivots holding a frame and wheelsets (spin about X); "
@@ -151,7 +192,7 @@ def build_one(name, do_render, fast):
         elif kind == "loco":
             shots["cab"] = dict(loc=(x - 0.1, hl - 2.25, 3.2), target=(x - 0.1, hl + 1.0, 2.5), lens=14, inside=True)
         elif kind == "mu":
-            shots["cab"] = dict(loc=(x - 0.1, hl - 1.7, 2.9), target=(x - 0.1, hl + 1.5, 2.2), lens=14, inside=True)
+            shots["cab"] = dict(loc=(x - 0.1, hl - 1.72, 2.82), target=(x - 0.1, hl + 0.6, 1.9), lens=11, inside=True)
             shots["interior"] = dict(loc=(x + 0.0, -hl + 1.0, 2.9), target=(x, hl, 2.2), lens=16, inside=True)
         elif kind == "coach":
             cam = getattr(mod, "SPECS", {}).get(key, {}).get("cam", (0.68, 8.3, -9))
@@ -159,18 +200,31 @@ def build_one(name, do_render, fast):
             cz = cam[3] if len(cam) > 3 else 2.95
             shots["interior"] = dict(loc=(x + cx, cy, cz), target=(x + cx * 0.6, ty, cz - 0.7), lens=16, inside=True)
             shots["detail"] = dict(loc=(x + 4.2, hl - 0.5, 2.3), target=(x, hl - 4.5, 2.1), lens=30)
+        if hasattr(mod, "extra_shots"):
+            shots.update(mod.extra_shots(key, x))
+        if kind == "coach":
+            cam = getattr(mod, "SPECS", {}).get(key, {}).get("cam", (0.68, 8.3, -9))
+            cz2 = cam[3] if len(cam) > 3 else 2.95
+            shots["interior_rev"] = dict(loc=(x - cam[0] * 0.5, -cam[1] + 1.0, cz2 - 0.1), target=(x + cam[0] * 0.3, 9.0, cz2 - 0.9), lens=16, inside=True)
         for sn, kw in shots.items():
             if ONLY and sn not in ONLY:
                 continue
+            hide = kw.pop("hide", ())
+            light_z = kw.pop("light_z", None)
+            hidden = [o for o in objs if any(h in o.name for h in hide) and not o.hide_render]
+            for o in hidden:
+                o.hide_render = True
             lx, ly, lz = kw["loc"]
             dy = 1 if kw["target"][1] > ly else -1
             if sn == "cab":
-                render.STOCK_SPOTS = [((lx, ly + dy * 0.45, min(lz + 0.42, shell_top - 0.12)), 40, (0.4, 0.4))]
+                render.STOCK_SPOTS = [((lx, ly + dy * (0.45 if kind != "mu" else 0.05), min(lz + 0.42, shell_top - 0.12)), 40 if kind != "mu" else 22, (0.4, 0.4))]
             else:
-                zc = min(lz + 0.8, shell_top - 0.2)
+                zc = light_z or min(lz + 0.8, shell_top - 0.2)
                 ys_ = [ly + dy * (k * 2.3 - 0.6) for k in range(10)]
-                render.STOCK_SPOTS = [((x, yy, zc), 36, (0.2, 1.2)) for yy in ys_ if abs(yy) < hl - 0.4]
+                render.STOCK_SPOTS = [((x, yy, zc), 55, (0.2, 1.2)) for yy in ys_ if abs(yy) < hl - 0.4]
             render.shot(co, sn, **kw)
+            for o in hidden:
+                o.hide_render = False
 
 
 ONLY = []
