@@ -213,7 +213,7 @@ class Variant(coach.Coach):
             yc = ya + (i + 0.5) * wp
             for s in (1, -1):
                 if vista:
-                    self.window(s, yc, wp - 0.3, 1.95, 3.15, kind="sealed")
+                    self.window(s, yc, wp - 0.3, 2.06, 3.15, kind="sealed")   # (clear of the band edge at 2.0)
                 else:
                     self.window(s, yc, 1.25, 2.15, 2.95, kind="sealed")
         seat_w = 0.47
@@ -246,16 +246,17 @@ class Variant(coach.Coach):
             for i in range(n_win):
                 yc = ya + (i + 0.5) * wp
                 for s in (1, -1):
-                    r = [(s * 0.35, yc - wp / 2 + 0.18), (s * 1.18, yc - wp / 2 + 0.18), (s * 1.18, yc + wp / 2 - 0.18), (s * 0.35, yc + wp / 2 - 0.18)]
+                    xa, xb = sorted((s * 0.35, s * 1.18))      # keep the cutter's winding the same on both sides
+                    r = [(xa, yc - wp / 2 + 0.18), (xb, yc - wp / 2 + 0.18), (xb, yc + wp / 2 - 0.18), (xa, yc + wp / 2 - 0.18)]
                     self.cut.prism("AB_Black", r, ablib.plane_z(0), 3.3, 4.2)
                     zz = lambda x: coach.ZCANT + (ZTOP - ZCANT) * max(0.0, 1 - (abs(x) / W) ** coach.NSE) ** (1 / coach.NSE) - 0.012
                     self.glass.face("AB_GlassTint", [(x, y, zz(x)) for x, y in r])
             ye = -HALF
-            for xc in (-0.85, 0.85):
-                r = rrect(1.25, 1.35, 0.1, 5, xc, 2.45)
+            for xc in (-0.98, 0.98):          # either side of the gangway; cutters must not overlap each other
+                r = rrect(0.92, 1.35, 0.1, 5, xc, 2.45)
                 self.cut.prism("AB_Black", r, ablib.plane_y(0), ye - 0.2, ye + 0.2)
                 self.glass.face("AB_GlassTint", [(x, ye + 0.02, z) for x, z in r])
-                self.ext.frame("AB_Rubber", rrect(1.33, 1.43, 0.14, 5, xc, 2.45), r, ablib.plane_y(0), ye, ye - 0.01)
+                self.ext.frame("AB_Rubber", rrect(1.0, 1.43, 0.14, 5, xc, 2.45), r, ablib.plane_y(0), ye, ye - 0.01)
             self.inn.box("AB_Carpet", (-WI, WI), (-HALF + T, ya + 0.6), (ZF, ZF + 0.003))
             for s in (1, -1):
                 self.inn.rbox("AB_Seat", sorted((s * 0.5, s * (WI - 0.05))), (-HALF + 0.45, -HALF + 0.95), (ZF + 0.25, ZF + 0.45), r=0.05, seg=3)

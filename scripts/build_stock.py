@@ -31,6 +31,9 @@ REG = {
     "VISTADOME": ("coachvar", "VISTADOME", "coach"),
     "PANTRY": ("coachvar", "PANTRY", "coach"),
     "EOG": ("coachvar", "EOG", "coach"),
+    "EMU": ("mu", "EMU", "mu"),
+    "MEMU": ("mu", "MEMU", "mu"),
+    "DEMU": ("mu", "DEMU", "mu"),
 }
 try:
     import stock_registry  # optional extra entries
@@ -124,9 +127,9 @@ def build_one(name, do_render, fast):
         x = 10.0
         root.location.x = x
         co = render.setup(fast)
-        bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 1600, 900
+        bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 1280, 720
         if not fast:
-            bpy.context.scene.cycles.samples = 96
+            bpy.context.scene.cycles.samples = 64
         hl = L / 2
         d = L / 1.45 + 2.5
         shots = {
@@ -142,19 +145,30 @@ def build_one(name, do_render, fast):
             shots["cab"] = dict(loc=(x - 0.1, cab["y0"] + 0.25, zd + 1.75), target=(x - 0.1, cab["y1"] + 2.0, zd + 1.0), lens=14, inside=True)
         elif kind == "loco":
             shots["cab"] = dict(loc=(x - 0.1, hl - 2.25, 3.2), target=(x - 0.1, hl + 1.0, 2.5), lens=14, inside=True)
+        elif kind == "mu":
+            shots["cab"] = dict(loc=(x - 0.1, hl - 1.7, 2.9), target=(x - 0.1, hl + 1.5, 2.2), lens=14, inside=True)
+            shots["interior"] = dict(loc=(x + 0.0, -hl + 1.0, 2.9), target=(x, hl, 2.2), lens=16, inside=True)
         elif kind == "coach":
             cx, cy, ty = getattr(mod, "SPECS", {}).get(key, {}).get("cam", (0.68, 8.3, -9))
             shots["interior"] = dict(loc=(x + cx, cy, 2.95), target=(x + cx * 0.6, ty, 2.25), lens=16, inside=True)
             shots["detail"] = dict(loc=(x + 4.2, hl - 0.5, 2.3), target=(x, hl - 4.5, 2.1), lens=30)
         for sn, kw in shots.items():
+            if ONLY and sn not in ONLY:
+                continue
             lx, ly, lz = kw["loc"]
             ty = kw["target"][1]
             render.EXTRA_SPOTS = [(lx, ly + (0.9 if ty > ly else -0.9), lz + 0.45)] if kw.get("inside") else []
             render.shot(co, sn, **kw)
 
 
+ONLY = []
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    for a in argv:
+        if a.startswith("--shots="):
+            ONLY.extend(a[8:].split(","))
     names = [a for a in argv if not a.startswith("--")]
     for n in names:
         build_one(n, "--render" in argv, "--fast" in argv)

@@ -19,6 +19,10 @@ match photos of loco 35028 and the Banaras–Sealdah rake on Wikimedia Commons.
 
 Not modelled: the optional pantry car, and the 3.0 AC coaches.
 
+**More passenger stock** (WAP-4, standard WAP-5, WDM-3A/3D, WDP-4/4B/4D, LHB coach variants such as
+Tejas, Humsafar, Garib Rath, Antyodaya, Vistadome, pantry and power cars, and EMU/MEMU/DEMU driving
+cars) is in [`stock/`](stock/README.md), one folder per vehicle.
+
 ## What's modelled
 * **Loco:** a body shell lofted from horizontal slices, giving rounded front corners, a raked windshield with a gloss-black surround, the forward-leaning chin and a rounded roof edge. Livery is light grey with dark slanted panels, an orange mid-stripe and orange cab and roof-edge band, plus the flag, "35028 / WAP5" and अमृत भारत lettering. There are vertical corner headlamps, a roof headlamp pod, marker lamps and wipers. The roof carries ribbed insulators, the bus bar, the breaker and horns. The underframe has the transformer tank, reservoirs and battery boxes, plus a pilot, rear CBC coupler and hoses.
 * **Coaches:** an LHB profile with orange roof, a dark grey window band, a tall orange band from under the windows down to a grey skirt, and orange doors (matched to the Banaras–Sealdah rake and ICF roll-out photos). Windows have rounded corners, rubber and aluminium frames, 8 round bars plus 2 flat bars, and parked glass shutters. Emergency windows (two per side) have a bold red frame, a red louvre shutter over one half and a red pull handle inside. There are orange slanted end stripes, coach code boards, a destination board, the class name, अमृत भारत, dark भारतीय रेल / INDIAN RAILWAYS lettering on the orange band, IR roundels, a flag and louvred vent beside each door, and panel joints. Doors have barred windows, kick plates, grab rails and steps with yellow nosings. Ends have sealed bellows gangways with face plates and semi-automatic couplers with brake and feed hoses. The detailed underframe has solebars, cross bearers, water and retention tanks, reservoirs, brake panel, battery box and pipes.
