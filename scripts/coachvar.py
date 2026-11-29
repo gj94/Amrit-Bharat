@@ -49,7 +49,7 @@ V = {
                 notes="Livery: red with a grey window band. Two diesel generator sets behind louvred side panels with roof radiator fans and "
                 "exhausts, a luggage room with sliding doors and a guard's compartment."),
 }
-CAMS = {"CC": (0.25, 8.3, -9), "VISTA": (0.0, 8.3, -9), "PANTRY": (1.12, 9.0, -9), "EOG": (-1.25, 8.2, -2), "3A": (0.68, 8.3, -9), "GS": (0.68, 8.3, -9)}
+CAMS = {"CC": (0.25, 8.3, -9), "VISTA": (0.0, 8.3, -9), "PANTRY": (-0.2, 8.9, -9), "EOG": (1.22, 8.2, -2), "3A": (0.68, 8.3, -9), "GS": (0.68, 8.3, -9)}
 for k, v in V.items():
     v["cam"] = CAMS[v["lay"]]
     v["docs"] = dict(title=v["title"], official=LHB, estimated=EST, sources=SRC, notes=v["notes"])
